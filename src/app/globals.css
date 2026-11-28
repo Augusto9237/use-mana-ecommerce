@@ -128,3 +128,43 @@
     @apply font-sans;
   }
 }
+
+@media print {
+  body.barcode-print-mode {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  body.barcode-print-mode * {
+    visibility: hidden !important;
+  }
+
+  body.barcode-print-mode .barcode-print-target,
+  body.barcode-print-mode .barcode-print-target * {
+    visibility: visible !important;
+  }
+
+  body.barcode-print-mode .barcode-print-target {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9999 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5mm !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 10mm !important;
+    border: none !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  body.barcode-print-mode .barcode-print-target img {
+    width: 120mm !important;
+    max-width: 100% !important;
+    height: auto !important;
+  }
+}

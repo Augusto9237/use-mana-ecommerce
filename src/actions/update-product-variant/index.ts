@@ -14,6 +14,11 @@ const updateProductVariantSchema = z.object({
   productId: z.string().uuid(),
   name: z.string().min(2),
   slug: z.string().min(2),
+  barcode: z
+    .string()
+    .trim()
+    .max(64, "Código de barras deve ter até 64 caracteres")
+    .optional(),
   sizeInStock: z
     .array(
       z.object({
@@ -69,11 +74,29 @@ export const updateProductVariant = async (data: UpdateProductVariantSchema) => 
     throw new Error("Já existe outra variante com este slug");
   }
 
+  const existingBarcode = existingVariant.barcode?.trim();
+  const barcode = data.barcode?.trim() || existingBarcode;
+  if (!barcode) {
+    throw new Error("O código de barras não foi gerado");
+  }
+
+  if (barcode !== existingBarcode) {
+    const barcodeConflict = await db.query.productVariantTable.findFirst({
+      where: (v, { and, eq, ne }) =>
+        and(eq(v.barcode, barcode), ne(v.id, data.id)),
+    });
+
+    if (barcodeConflict) {
+      throw new Error("Código de barras duplicado. Tente salvar novamente.");
+    }
+  }
+
   const [updated] = await db
     .update(productVariantTable)
     .set({
       name: data.name,
       slug: data.slug,
+      barcode,
       sizeInStock: data.sizeInStock,
       color: data.color,
       costInCents: data.costInCents,

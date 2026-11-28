@@ -93,12 +93,26 @@ export const createProductVariant = async (
     throw new Error("Variante com este slug já existe");
   }
 
+  const barcode = data.barcode?.trim();
+  if (!barcode) {
+    throw new Error("O código de barras não foi gerado");
+  }
+
+  const existingBarcode = await db.query.productVariantTable.findFirst({
+    where: (variant, { eq }) => eq(variant.barcode, barcode),
+  });
+
+  if (existingBarcode) {
+    throw new Error("Código de barras duplicado. Tente salvar novamente.");
+  }
+
   type NewProductVariant = InferModel<typeof productVariantTable, "insert">;
 
   const newVariantData = {
     productId: data.productId,
     name: data.name,
     slug: data.slug,
+    barcode,
     sizeInStock: data.sizeInStock,
     color: data.color,
     costInCents: data.costInCents,

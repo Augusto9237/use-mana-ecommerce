@@ -77,7 +77,7 @@ const Home = async () => {
               <Image src="/insta.png" alt="insta" sizes="100vw" width={0} height={0} className="h-60 w-full rounded-md object-cover object-center" />
             </Link>
 
-            <Link href="https://wa.me/5591993440434" target="_blank">
+            <Link href="https://wa.me/5591993844034" target="_blank">
               <Image src="/wpp.png" alt="insta" sizes="100vw" width={0} height={0} className="h-60 w-full rounded-md object-cover object-center" />
             </Link>
           </section>

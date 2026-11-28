@@ -23,9 +23,10 @@ import {
   createProductVariantSchema,
 } from "@/actions/create-product/schema";
 import { SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, Sheet, SheetFooter } from "../ui/sheet";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import { updateProductVariant } from "@/actions/update-product-variant";
 import { formatCentsToInteger, formatIntegerToCents } from "@/helpers/money";
+import { generateRandomBarcode } from "@/helpers/barcode";
 import { UploadFiles } from "./upload-files";
 
 interface Variant {
@@ -33,6 +34,7 @@ interface Variant {
   productId: string;
   name: string;
   slug: string;
+  barcode?: string | null;
   sizeInStock: Array<{ size: string; stock: number }>;
   color: string;
   costInCents: number;
@@ -91,6 +93,7 @@ export function CreateProductVariantForm({
       productId,
       name: v?.name ?? "",
       slug: v?.slug ?? "",
+      barcode: v?.barcode ?? "",
       sizeInStock:
         v?.sizeInStock && v.sizeInStock.length > 0
           ? v.sizeInStock.map((s) => ({
@@ -123,16 +126,23 @@ export function CreateProductVariantForm({
 
   useEffect(() => {
     if (open) {
-      form.reset(getInitialValues(variant));
+      const initialValues = getInitialValues(variant);
+      if (!initialValues.barcode) {
+        initialValues.barcode = generateRandomBarcode();
+      }
+      form.reset(initialValues);
     }
   }, [open, variant]);
 
   async function onSubmit(data: CreateProductVariantSchema) {
     setIsLoading(true);
     try {
+      const barcode = data.barcode?.trim() || generateRandomBarcode();
+
       // Filtrar URLs vazias
       const filteredData = {
         ...data,
+        barcode,
         costInCents: formatIntegerToCents(Number(data.costInCents)),
         priceInCents: formatIntegerToCents(Number(data.priceInCents)),
         discountPriceInCents:
@@ -191,8 +201,8 @@ export function CreateProductVariantForm({
           <SheetTitle>{isEditing ? "Editar Variante" : "Criar Variante"}</SheetTitle>
           <SheetDescription>
             {isEditing
-              ? "Atualize as informações da variante abaixo."
-              : "Preencha os campos para cadastrar uma nova variante."}
+              ? "Atualize os dados. O código salvo será mantido; se estiver vazio, usaremos o ID da variante."
+              : "Preencha os dados. O código de barras será gerado automaticamente pelo ID da variante."}
           </SheetDescription>
         </SheetHeader>
         <Form {...form}>
@@ -230,6 +240,44 @@ export function CreateProductVariantForm({
                   </FormControl>
                   <FormDescription>
                     URL amigável para a variante (use hífens)
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="barcode"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Código de barras</FormLabel>
+                  <FormControl>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        disabled={isLoading}
+                        readOnly
+                        autoComplete="off"
+                        {...field}
+                        value={field.value ?? ""}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        disabled={isLoading}
+                        onClick={() =>
+                          field.onChange(generateRandomBarcode())
+                        }
+                        aria-label="Gerar outro código de barras"
+                        title="Gerar outro código de barras"
+                      >
+                        <RefreshCw />
+                      </Button>
+                    </div>
+                  </FormControl>
+                  <FormDescription>
+                    Gerado automaticamente; não precisa preencher.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

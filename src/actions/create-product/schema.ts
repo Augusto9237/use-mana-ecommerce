@@ -11,6 +11,11 @@ export const createProductVariantSchema = z.object({
   productId: z.string().uuid("ID de produto inválido"),
   name: z.string().min(2, "Nome deve ter pelo menos 2 caracteres"),
   slug: z.string().min(2, "Slug deve ter pelo menos 2 caracteres"),
+  barcode: z
+    .string()
+    .trim()
+    .max(64, "Código de barras deve ter até 64 caracteres")
+    .optional(),
   sizeInStock: z
     .array(
       z.object({

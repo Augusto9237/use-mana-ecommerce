@@ -99,6 +99,13 @@
       "when": 1795747112631,
       "tag": "0013_accent_insensitive_search",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795887860659,
+      "tag": "0014_add_barcode_to_product_variant",
+      "breakpoints": true
     }
   ]
 }

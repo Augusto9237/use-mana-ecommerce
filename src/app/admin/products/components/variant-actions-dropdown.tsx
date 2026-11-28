@@ -25,27 +25,34 @@ import {
 } from "@/components/ui/alert-dialog";
 import { CreateProductVariantForm } from "@/components/admin/create-product-variant-form";
 import { deleteProductVariant } from "@/actions/delete-product-variant";
+import ProductBarcode from "@/app/admin/products/components/product-barcode";
 
 interface Variant {
   id: string;
+  color: string;
+  barcode: string | null;
   productId: string;
   name: string;
+  createdAt: Date;
   slug: string;
-  color: string;
-  sizeInStock: Array<{ size: string; stock: number }>;
+  imageUrl: string[];
+  sizeInStock: {
+    size: string;
+    stock: number;
+  }[];
   costInCents: number;
   priceInCents: number;
-  discountPriceInCents?: number | null;
-  imageUrl: string[];
-  createdAt?: Date;
+  discountPriceInCents: number | null;
 }
 
 interface VariantActionsDropdownProps {
   variant: Variant;
+  productName: string
 }
 
 export function VariantActionsDropdown({
   variant,
+  productName
 }: VariantActionsDropdownProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -96,6 +103,11 @@ export function VariantActionsDropdown({
             <TrashIcon className="mr-2 size-4" />
             Excluir
           </DropdownMenuItem>
+
+          <ProductBarcode
+            barcode={variant.barcode}
+            variantName={`${productName}- ${variant.name}`}
+          />
         </DropdownMenuContent>
       </DropdownMenu>
 

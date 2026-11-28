@@ -9,6 +9,7 @@ import { db } from "@/db";
 import { productTable, productVariantTable } from "@/db/schema";
 import { formatCentsToBRL } from "@/helpers/money";
 
+import ProductBarcode from "../../admin/products/components/product-barcode";
 import ProductActions from "./components/product-actions";
 import VariantSelector from "./components/variant-selector";
 import { SizeSelector } from "./components/size-selector.";
@@ -64,6 +65,12 @@ const ProductVariantPage = async ({ params }: ProductVariantPageProps) => {
               <h3 className="text-lg font-semibold">
                 {formatCentsToBRL(productVariant.priceInCents)}
               </h3>
+              <div className="mt-4">
+                <ProductBarcode
+                  barcode={productVariant.barcode}
+                  variantName={productVariant.name}
+                />
+              </div>
             </div>
 
             <ProductActions productVariantId={productVariant.id} sizes={productVariant.sizeInStock} />

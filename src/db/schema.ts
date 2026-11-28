@@ -8,6 +8,7 @@ import {
   timestamp,
   uuid,
   jsonb,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", ["user", "admin"]);
@@ -119,24 +120,31 @@ export const productRelations = relations(productTable, ({ one, many }) => ({
   variants: many(productVariantTable),
 }));
 
-export const productVariantTable = pgTable("product_variant", {
-  id: uuid().primaryKey().defaultRandom(),
-  productId: uuid("product_id")
-    .notNull()
-    .references(() => productTable.id, { onDelete: "cascade" }),
-  name: text().notNull(),
-  slug: text().notNull().unique(),
-  color: text().notNull(),
-  sizeInStock: jsonb("size_in_stock")
-    .$type<Array<{ size: string; stock: number }>>()
-    .notNull()
-    .default([]),
-  costInCents: integer("cost_in_cents").notNull(),
-  priceInCents: integer("price_in_cents").notNull(),
-  discountPriceInCents: integer("discount_price_in_cents"),
-  imageUrl: text("image_url").array().notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const productVariantTable = pgTable(
+  "product_variant",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => productTable.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    slug: text().notNull().unique(),
+    barcode: text(),
+    color: text().notNull(),
+    sizeInStock: jsonb("size_in_stock")
+      .$type<Array<{ size: string; stock: number }>>()
+      .notNull()
+      .default([]),
+    costInCents: integer("cost_in_cents").notNull(),
+    priceInCents: integer("price_in_cents").notNull(),
+    discountPriceInCents: integer("discount_price_in_cents"),
+    imageUrl: text("image_url").array().notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("product_variant_barcode_unique").on(table.barcode),
+  ],
+);
 
 export const productVariantRelations = relations(
   productVariantTable,

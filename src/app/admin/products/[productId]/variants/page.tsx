@@ -161,6 +161,7 @@ export default async function AdminVariantsPage({
               <TableRow>
                 <TableHead className="w-24">Imagem</TableHead>
                 <TableHead className="min-w-36">Slug</TableHead>
+                 <TableHead className="min-w-36">Cod. Barras</TableHead>
                 <TableHead className="min-w-28">Cor</TableHead>
                 <TableHead className="min-w-36">Tamanho</TableHead>
                 <TableHead className="w-32 text-right">Custo</TableHead>
@@ -192,6 +193,7 @@ export default async function AdminVariantsPage({
                       <TableCell className="font-mono text-xs text-muted-foreground">
                         {variant.slug}
                       </TableCell>
+                      <TableCell>{variant.barcode}</TableCell>
                       <TableCell>{variant.color}</TableCell>
                       <TableCell className="max-w-36 text-sm text-muted-foreground">
                         {Array.isArray(variant.sizeInStock)
@@ -216,7 +218,7 @@ export default async function AdminVariantsPage({
                         {new Date(variant.createdAt).toLocaleDateString("pt-BR")}
                       </TableCell>
                       <TableCell className="text-right">
-                        <VariantActionsDropdown variant={variant} />
+                        <VariantActionsDropdown productName={product.name} variant={variant} />
                       </TableCell>
                     </TableRow>
                   );

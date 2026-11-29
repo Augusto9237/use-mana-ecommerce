@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 
@@ -27,6 +27,7 @@ const ProductVariantPage = async ({ params }: ProductVariantPageProps) => {
       product: {
         with: {
           variants: true,
+          category: true,
         },
       },
     },
@@ -35,7 +36,11 @@ const ProductVariantPage = async ({ params }: ProductVariantPageProps) => {
     return notFound();
   }
   const likelyProducts = await db.query.productTable.findMany({
-    where: eq(productTable.categoryId, productVariant.product.categoryId),
+    where: and(
+      eq(productTable.categoryId, productVariant.product.categoryId),
+      ne(productTable.id, productVariant.product.id),
+    ),
+    limit:10,
     with: {
       variants: true,
     },
@@ -83,7 +88,7 @@ const ProductVariantPage = async ({ params }: ProductVariantPageProps) => {
           </div>
         </div>
 
-        <ProductList title="Talvez você goste" products={likelyProducts} />
+        <ProductList title="Talvez você goste" products={likelyProducts} link={`/category/${productVariant.product.category.slug}`} />
       </div>
       <Footer />
     </>

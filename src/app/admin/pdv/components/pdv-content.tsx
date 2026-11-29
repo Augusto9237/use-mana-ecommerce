@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { addProductToPdvCart } from "@/actions/add-cart-product";
 import { categoryTable, productTable, productVariantTable } from "@/db/schema";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { getUsePdvCartQueryKey, usePdvCart } from "@/hooks/queries/use-cart";
 
@@ -118,7 +117,7 @@ const PdvContent = ({
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-hidden">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-hidden max-h-screen">
       <header className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold max-sm:text-xl">Ponto de Venda</h1>
@@ -136,7 +135,7 @@ const PdvContent = ({
         />
       </header>
 
-      <div className="flex min-h-0 flex-1 gap-6 overflow-hidden">
+      <div className="flex h-full min-h-0 flex-1 gap-6 overflow-x-hidden overflow-h-auto">
         {/* Lado esquerdo - Filtros, Grid de Produtos e Banner */}
         <div className="flex flex-1 flex-col gap-4 overflow-hidden">
           <div className="relative w-full">
@@ -188,7 +187,7 @@ const PdvContent = ({
           </div>
 
           {/* Área rolável com Grid de produtos e Banner */}
-          <ScrollArea className="flex-1 pr-3">
+          <div className="scroll-fade-y min-h-0 flex-1 overflow-y-auto pr-3">
             <div className="space-y-4 p-0.5 pb-4">
               {/* Grid de produtos */}
               <div className="flex flex-wrap gap-4">
@@ -213,7 +212,7 @@ const PdvContent = ({
                 </div>
               )}
             </div>
-          </ScrollArea>
+          </div>
         </div>
 
         <PdvCart selectedCustomer={selectedCustomer} />

@@ -1,8 +1,33 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/db";
 import { cartItemTable, cartTable, orderItemTable, orderTable, productVariantTable } from "@/db/schema";
+
+const MP_FETCH_TIMEOUT_MS = 8_000;
+
+// Mercado Pago only re-sends a notification when we answer outside 2xx:
+//  - 2xx: handled, or a case that re-sending would never fix (ignored event, unknown order, mismatch).
+//  - 401: invalid signature.
+//  - 5xx: temporary failure (database, network, Mercado Pago API, missing config) -> we WANT the retry.
+const bodySchema = z.object({ type: z.string().optional() });
+
+const paymentSchema = z.object({
+  id: z.union([z.number(), z.string()]),
+  status: z.string(),
+  external_reference: z.string().nullish(),
+  currency_id: z.string().nullish(),
+  transaction_amount: z.number().nullish(),
+});
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
 
 function isValidWebhookSignature(
   dataId: string | null,
@@ -66,13 +91,13 @@ async function markOrderAsPaid(orderId: string, paymentId: number | string) {
       .for("update");
 
     if (!existingOrder) {
-      console.warn(`Cannot mark order ${orderId} as paid: order not found.`);
-      return false;
+      // The order was found right before this transaction; if it vanished, fail so Mercado Pago retries.
+      throw new Error(`Cannot mark order ${orderId} as paid: order not found.`);
     }
 
     if (existingOrder.status === "paid") {
       console.log(`Order ${orderId} already marked as paid; skipping duplicate processing.`);
-      return true;
+      return { alreadyPaid: true, stockShortfall: 0 };
     }
 
     await tx
@@ -88,20 +113,34 @@ async function markOrderAsPaid(orderId: string, paymentId: number | string) {
       .from(orderItemTable)
       .where(eq(orderItemTable.orderId, orderId));
 
+    // Sum per variant and lock always in the same order (by id), so two orders paid at the
+    // same time can never lock each other's variants in opposite order (deadlock).
+    const quantityByVariant = new Map<string, number>();
     for (const item of items) {
+      quantityByVariant.set(
+        item.productVariantId,
+        (quantityByVariant.get(item.productVariantId) ?? 0) + item.quantity,
+      );
+    }
+    const variantIds = [...quantityByVariant.keys()].sort();
+
+    let stockShortfall = 0;
+
+    for (const variantId of variantIds) {
       const [variant] = await tx
         .select({ sizeInStock: productVariantTable.sizeInStock })
         .from(productVariantTable)
-        .where(eq(productVariantTable.id, item.productVariantId))
+        .where(eq(productVariantTable.id, variantId))
         .for("update");
 
       if (!variant) {
         throw new Error(
-          `Product variant ${item.productVariantId} not found for order ${orderId}.`,
+          `Product variant ${variantId} not found for order ${orderId}.`,
         );
       }
 
-      let quantityToSubtract = item.quantity;
+      // order_item does not store the chosen size yet, so stock is taken from the sizes in order.
+      let quantityToSubtract = quantityByVariant.get(variantId) ?? 0;
       const sizeInStock = variant.sizeInStock.map((stockItem) => {
         if (quantityToSubtract <= 0) return stockItem;
 
@@ -114,10 +153,14 @@ async function markOrderAsPaid(orderId: string, paymentId: number | string) {
         };
       });
 
+      // The payment is already approved, so the order stays paid; whatever stock was missing
+      // is reported to the caller instead of being silently swallowed.
+      stockShortfall += quantityToSubtract;
+
       await tx
         .update(productVariantTable)
         .set({ sizeInStock })
-        .where(eq(productVariantTable.id, item.productVariantId));
+        .where(eq(productVariantTable.id, variantId));
     }
 
     const [cart] = await tx
@@ -127,89 +170,120 @@ async function markOrderAsPaid(orderId: string, paymentId: number | string) {
       .for("update");
 
     if (cart) {
-      await tx.delete(cartItemTable).where(eq(cartItemTable.cartId, cart.id));
-      await tx.delete(cartTable).where(eq(cartTable.id, cart.id));
+      // Remove only what was bought; items added to the cart after the order was created stay.
+      if (variantIds.length > 0) {
+        await tx
+          .delete(cartItemTable)
+          .where(
+            and(
+              eq(cartItemTable.cartId, cart.id),
+              inArray(cartItemTable.productVariantId, variantIds),
+            ),
+          );
+      }
+
+      const [remainingItem] = await tx
+        .select({ id: cartItemTable.id })
+        .from(cartItemTable)
+        .where(eq(cartItemTable.cartId, cart.id))
+        .limit(1);
+
+      if (!remainingItem) {
+        await tx.delete(cartTable).where(eq(cartTable.id, cart.id));
+      }
       console.log(
         `Cart cleared for user ${existingOrder.userId} after payment confirmation of order ${orderId}.`,
       );
     }
 
-    return true;
+    return { alreadyPaid: false, stockShortfall };
   });
 }
 
 export async function POST(req: Request) {
   try {
     const rawBody = await req.text();
-    let body: any = {};
-    try {
-      body = JSON.parse(rawBody);
-    } catch (error) {
-      console.error("Failed to parse webhook body as JSON:", error);
-      const params = new URLSearchParams(rawBody);
-      body = {
-        action: params.get("action"),
-        type: params.get("type"),
-        data: {
-          id: params.get("data.id"),
-        },
-      };
-    }
-
     const requestUrl = new URL(req.url);
+    // The id covered by Mercado Pago's signature is the one in the query string; only it is used from here on.
     const dataId = requestUrl.searchParams.get("data.id");
     const signature = req.headers.get("x-signature");
     const requestId = req.headers.get("x-request-id");
     const signatureValidation = isValidWebhookSignature(dataId, requestId, signature);
 
     if (!signatureValidation.valid) {
+      if (signatureValidation.reason === "missing_secret") {
+        console.error("MERCADOPAGO_WEBHOOK_SECRET not set — cannot verify webhook signature.");
+        return NextResponse.json({ ok: false }, { status: 500 });
+      }
       console.warn(
-        `Mercado Pago webhook signature not verified (${signatureValidation.reason}); validating payment with Mercado Pago API.`,
+        `Mercado Pago webhook rejected: invalid signature (${signatureValidation.reason}).`,
       );
+      return NextResponse.json({ ok: false }, { status: 401 });
     }
 
+    const parsedBody = bodySchema.safeParse(safeJson(rawBody));
     const eventType =
-      body?.type ||
-      requestUrl.searchParams.get("type") ||
-      requestUrl.searchParams.get("topic") ||
-      (typeof body?.action === "string" ? body.action.split(".")[0] : null);
-    const paymentId =
-      dataId ||
-      requestUrl.searchParams.get("id") ||
-      (body?.data?.id != null ? String(body.data.id) : null);
+      requestUrl.searchParams.get("type") ??
+      (parsedBody.success ? parsedBody.data.type : undefined);
+    const paymentId = dataId;
 
-    if ((eventType !== "payment" && eventType !== "payment.updated") || !paymentId) {
+    if (eventType !== "payment" || !paymentId) {
       return NextResponse.json({ ok: true, ignored: true });
     }
 
     const mpToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
     if (!mpToken) {
       console.error("MERCADOPAGO_ACCESS_TOKEN not set — cannot fetch payment details.");
-      return NextResponse.json({ ok: false, error: "Mercado Pago token not configured" }, { status: 500 });
+      return NextResponse.json({ ok: false }, { status: 500 });
     }
 
-    const res = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
-      headers: { Authorization: `Bearer ${mpToken}` },
-    });
+    let res: Response;
+    try {
+      res = await fetch(
+        `https://api.mercadopago.com/v1/payments/${encodeURIComponent(paymentId)}`,
+        {
+          headers: { Authorization: `Bearer ${mpToken}` },
+          cache: "no-store",
+          signal: AbortSignal.timeout(MP_FETCH_TIMEOUT_MS),
+        },
+      );
+    } catch (error) {
+      console.error(`Network error fetching payment ${paymentId} from Mercado Pago:`, error);
+      return NextResponse.json({ ok: false }, { status: 502 });
+    }
+
+    if (res.status === 404) {
+      // Payment does not exist (e.g. "Simulate notification" in the dashboard); a retry would not help.
+      console.warn(`Payment ${paymentId} does not exist in Mercado Pago.`);
+      return NextResponse.json({ ok: true, processed: false, reason: "payment_not_found" });
+    }
 
     if (!res.ok) {
       console.error(`Failed to fetch payment ${paymentId} from Mercado Pago:`, res.status);
-      return NextResponse.json({ ok: false, error: "Failed to verify payment" }, { status: 502 });
+      return NextResponse.json({ ok: false }, { status: 502 });
     }
 
-    const payment = await res.json();
-    const paymentStatus = String(payment?.status ?? "").toLowerCase();
-    const externalReference = payment?.external_reference ?? null;
+    const parsedPayment = paymentSchema.safeParse(await res.json());
+    if (!parsedPayment.success) {
+      console.error(`Unexpected Mercado Pago response for payment ${paymentId}:`, parsedPayment.error.message);
+      return NextResponse.json({ ok: false }, { status: 502 });
+    }
+    const payment = parsedPayment.data;
+    const paymentStatus = payment.status.toLowerCase();
 
     if (paymentStatus !== "approved") {
       console.warn(`Payment ${paymentId} is not approved. Current status: ${paymentStatus}`);
       return NextResponse.json({ ok: true, processed: false, status: paymentStatus });
     }
 
-    if (!externalReference || typeof externalReference !== "string") {
-      console.warn("Payment has no external_reference:", paymentId);
+    // external_reference must be the order UUID: any other value would make Postgres throw,
+    // we would answer 5xx and Mercado Pago would retry forever.
+    const externalReferenceResult = z.uuid().safeParse(payment.external_reference);
+    if (!externalReferenceResult.success) {
+      console.warn(`[REVIEW] Approved payment ${paymentId} has no valid external_reference.`);
       return NextResponse.json({ ok: true, processed: false, reason: "missing_external_reference" });
     }
+    const externalReference = externalReferenceResult.data;
 
     const order = await db.query.orderTable.findFirst({
       where: eq(orderTable.id, externalReference),
@@ -221,33 +295,43 @@ export async function POST(req: Request) {
     });
 
     if (!order) {
-      console.warn(`Payment ${paymentId} references unknown order ${externalReference}.`);
+      console.error(`[REVIEW] Approved payment ${paymentId} references unknown order ${externalReference}.`);
       return NextResponse.json({ ok: true, processed: false, reason: "unknown_order" });
     }
 
-    const paymentCurrency = String(payment?.currency_id ?? "").toUpperCase();
+    const paymentCurrency = (payment.currency_id ?? "").toUpperCase();
     const expectedCurrency = (process.env.MERCADOPAGO_CURRENCY || "BRL").toUpperCase();
 
     if (paymentCurrency !== expectedCurrency) {
-      console.warn(
-        `Payment currency mismatch for order ${externalReference}: payment=${paymentCurrency || "missing"}, expected=${expectedCurrency}`,
+      console.error(
+        `[REVIEW] Payment currency mismatch for order ${externalReference}: payment=${paymentCurrency || "missing"}, expected=${expectedCurrency}`,
       );
       return NextResponse.json({ ok: true, processed: false, reason: "currency_mismatch" });
     }
 
-    const paymentTotalCents = Math.round(Number(payment?.total_amount ?? payment?.transaction_amount ?? 0) * 100);
+    // transaction_amount = items + shipping, without installment interest paid by the buyer.
+    const paymentTotalCents = Math.round((payment.transaction_amount ?? 0) * 100);
     const orderTotalCents = Number(order.totalPriceInCents ?? 0);
 
     if (paymentTotalCents !== orderTotalCents) {
-      console.warn(`Payment amount mismatch for order ${externalReference}: payment=${paymentTotalCents}, order=${orderTotalCents}`);
+      console.error(
+        `[REVIEW] Payment amount mismatch for order ${externalReference}: payment=${paymentTotalCents}, order=${orderTotalCents}. Payment ${paymentId} is approved but the order was NOT marked as paid.`,
+      );
       return NextResponse.json({ ok: true, processed: false, reason: "amount_mismatch" });
     }
 
-    await markOrderAsPaid(externalReference, payment.id);
+    const result = await markOrderAsPaid(externalReference, payment.id);
 
-    return NextResponse.json({ ok: true, processed: true, orderId: externalReference });
+    if (result.stockShortfall > 0) {
+      console.error(
+        `[REVIEW] Order ${externalReference} was paid with insufficient stock (${result.stockShortfall} unit(s) short).`,
+      );
+    }
+
+    return NextResponse.json({ ok: true, processed: !result.alreadyPaid, orderId: externalReference });
   } catch (error) {
+    // Unexpected error (e.g. database down): 5xx so Mercado Pago retries the notification.
     console.error("Webhook processing error:", error);
-    return NextResponse.json({ ok: false, error: String(error) }, { status: 200 });
+    return NextResponse.json({ ok: false }, { status: 500 });
   }
 }

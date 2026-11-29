@@ -117,7 +117,7 @@ const PdvContent = ({
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-hidden max-h-screen">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-hidden max-h-[90dvh]">
       <header className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold max-sm:text-xl">Ponto de Venda</h1>
@@ -135,7 +135,7 @@ const PdvContent = ({
         />
       </header>
 
-      <div className="flex h-full min-h-0 flex-1 gap-6 overflow-x-hidden overflow-h-auto">
+      <div className="flex h-full min-h-0 flex-1 gap-6 overflow-hidden">
         {/* Lado esquerdo - Filtros, Grid de Produtos e Banner */}
         <div className="flex flex-1 flex-col gap-4 overflow-hidden">
           <div className="relative w-full">

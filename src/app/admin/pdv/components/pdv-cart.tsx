@@ -48,7 +48,7 @@ const PdvCart = ({ selectedCustomer }: PdvCartProps) => {
   };
 
   return (
-    <Card className="w-full max-w-sm max-h-screen flex-col gap-0 overflow-hidden p-0">
+    <Card className="w-full max-w-sm max-h-[82.5dvh] flex-col gap-0 overflow-hidden p-0">
       <div className="flex items-center justify-between border-b px-5 py-4 relative">
         <div className="flex min-w-0 flex-col gap-1">
           <CardTitle>Carrinho</CardTitle>

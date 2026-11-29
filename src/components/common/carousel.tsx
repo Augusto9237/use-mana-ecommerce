@@ -37,8 +37,6 @@ export default function CarouselWithProgress({ promotions }: CarouselWithProgres
 
   const progress = (current * 100) / count;
 
-  console.log("baseUrl", baseUrl);
-
   React.useEffect(() => {
     if (!api) {
       return;
@@ -67,7 +65,7 @@ export default function CarouselWithProgress({ promotions }: CarouselWithProgres
           loop: true,
         }}
       >
-        <CarouselContent>
+        <CarouselContent className="gap-0">
           {promotions.map((p) => (
             <CarouselItem key={p.id}>
               <a href={p.linkUrl}>

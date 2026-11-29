@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 
 const Home = async () => {
   const products = await db.query.productTable.findMany({
+    limit: 10,
     with: {
       variants: true,
     },
@@ -26,6 +27,7 @@ const Home = async () => {
 
   const newlyCreatedProducts = await db.query.productTable.findMany({
     orderBy: [desc(productTable.createdAt)],
+    limit: 10,
     with: {
       variants: true,
     },
@@ -70,7 +72,7 @@ const Home = async () => {
             </div>
           </section>
 
-          <ProductList products={products} title="Mais vendidos" />
+          <ProductList products={products} title="Mais vendidos" link="/best-sellers" />
 
           <section className="grid grid-cols-2 gap-5 max-md:hidden">
             <Link href="https://www.instagram.com/usemana_3/" target="_blank">
@@ -90,7 +92,7 @@ const Home = async () => {
             <CategorySelector categories={categories} />
           </div>
 
-          <ProductList products={newlyCreatedProducts} title="Novos produtos" />
+          <ProductList products={newlyCreatedProducts} title="Novos produtos"  link="/new-products"/>
           <Link href="https://www.google.com/maps/place/Loja+use+mana/@-1.7188619,-49.5317252,20z/data=!4m6!3m5!1s0x92a2c51014e3afdd:0xe766c9d8d994d7bc!8m2!3d-1.7188319!4d-49.5315802!16s%2Fg%2F11sn3g_fky?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D" target="_blank" className="px-5 md:hidden">
             <Image src="/local.png" alt="address" sizes="100vw" width={0} height={0} className="h-40 w-full rounded-md object-cover object-center" />
           </Link>

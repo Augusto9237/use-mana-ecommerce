@@ -46,17 +46,20 @@ interface MercadoPagoItem {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function getBaseUrl(): string {
-  const notificationUrl = process.env.MERCADOPAGO_NOTIFICATION_URL;
-
   const candidates = [
     process.env.NEXT_PUBLIC_URL,
-    notificationUrl ? new URL(notificationUrl).origin : undefined,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : undefined,
     process.env.BETTER_AUTH_URL,
-    "http://localhost:3000",
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+    process.env.NODE_ENV === "development"
+      ? "http://localhost:3000"
+      : undefined,
   ];
 
   const base = candidates.find(Boolean);
-  if (!base) throw new CheckoutError("No base URL configured", 500);
+  if (!base) throw new CheckoutError("No public base URL configured", 500);
 
   return base.replace(/\/$/, "");
 }
@@ -77,7 +80,9 @@ function buildOrderItems(order: OrderWithItems): MercadoPagoItem[] {
     picture_url: item.productVariant.imageUrl[0] ?? undefined,
     category_id: item.productVariant.product.categoryId ?? undefined,
     quantity: item.quantity,
-    unit_price: (item.productVariant.discountPriceInCents || item.productVariant.priceInCents) / 100,
+    unit_price:
+      (item.productVariant.discountPriceInCents ||
+        item.productVariant.priceInCents) / 100,
   }));
 
   if (order.shippingFeeInCents && order.shippingFeeInCents > 0) {

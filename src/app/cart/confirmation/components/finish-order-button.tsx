@@ -1,10 +1,10 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { useFinishOrder } from "@/hooks/mutations/use-finish-order";
-import { useRouter } from "next/navigation";
 
 interface FinishOrderButtonProps {
   shippingFeeInCents?: number;
@@ -16,27 +16,60 @@ const FinishOrderButton = ({
   disabled,
 }: FinishOrderButtonProps) => {
   const finishOrderMutation = useFinishOrder();
-  const route = useRouter();
 
   const handleFinishOrder = async () => {
-    const { orderId } = await finishOrderMutation.mutateAsync({
-      shippingFeeInCents,
-    });
+    try {
+      const { orderId } = await finishOrderMutation.mutateAsync({
+        shippingFeeInCents,
+      });
 
-    const initPoint = await fetch("/api/mercadopago/checkout", {
-      method: "POST",
-      body: JSON.stringify({
-        orderId,
-      }),
-    });
+      const response = await fetch("/api/mercadopago/checkout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ orderId }),
+      });
 
-    const initPointResponse = await initPoint.json();
-    if (!initPointResponse.initPoint) {
-      throw new Error("Failed to create Mercado Pago preference");
+      let responseData: unknown;
+      try {
+        responseData = await response.json();
+      } catch {
+        throw new Error(
+          `Resposta inválida do servidor (HTTP ${response.status}).`,
+        );
+      }
+
+      if (!response.ok) {
+        const apiError =
+          typeof responseData === "object" &&
+          responseData !== null &&
+          "error" in responseData &&
+          typeof responseData.error === "string"
+            ? responseData.error
+            : `Erro ao criar pagamento (HTTP ${response.status}).`;
+        throw new Error(apiError);
+      }
+
+      if (
+        typeof responseData !== "object" ||
+        responseData === null ||
+        !("initPoint" in responseData) ||
+        typeof responseData.initPoint !== "string"
+      ) {
+        throw new Error(
+          "A resposta do servidor não contém o link de pagamento.",
+        );
+      }
+
+      window.location.href = responseData.initPoint;
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível iniciar o pagamento. Tente novamente.",
+      );
     }
-
-    // Redireciona o usuário para o Checkout Pro do Mercado Pago
-    window.location.href = initPointResponse.initPoint;
   };
   return (
     <>

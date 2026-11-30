@@ -204,8 +204,9 @@ async function createCheckoutSession(orderId: string, userId: string) {
 }
 
 // ─── CORS ───────────────────────────────────────────────────────────────────
-function getAllowedOrigins(): string[] {
+function getAllowedOrigins(requestOrigin?: string): string[] {
   const allowed = [
+    requestOrigin,
     process.env.NEXT_PUBLIC_URL,
     process.env.NEXTAUTH_URL,
     process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
@@ -222,8 +223,8 @@ function getAllowedOrigins(): string[] {
   return allowed.map((origin) => origin.replace(/\/$/, ""));
 }
 
-function getCorsHeaders(origin: string | null) {
-  const allowedOrigins = getAllowedOrigins();
+function getCorsHeaders(origin: string | null, requestOrigin: string) {
+  const allowedOrigins = getAllowedOrigins(requestOrigin);
   const isAllowed =
     origin && allowedOrigins.includes(origin.replace(/\/$/, ""));
 
@@ -248,7 +249,7 @@ function validateOrigin(req: NextRequest): {
     return { isAllowed: true, origin: null };
   }
 
-  const allowedOrigins = getAllowedOrigins();
+  const allowedOrigins = getAllowedOrigins(req.nextUrl.origin);
   const isAllowed = allowedOrigins.includes(origin.replace(/\/$/, ""));
 
   return { isAllowed, origin };
@@ -264,7 +265,7 @@ export async function OPTIONS(req: NextRequest) {
 
   return new NextResponse(null, {
     status: 204,
-    headers: getCorsHeaders(origin),
+    headers: getCorsHeaders(origin, req.nextUrl.origin),
   });
 }
 
@@ -275,7 +276,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "CORS not allowed" }, { status: 403 });
   }
 
-  const corsHeaders = getCorsHeaders(origin);
+  const corsHeaders = getCorsHeaders(origin, req.nextUrl.origin);
 
   try {
     const session = await auth.api.getSession({

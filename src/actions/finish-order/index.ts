@@ -38,6 +38,22 @@ export const finishOrder = async (data?: FinishOrderSchema) => {
   if (!cart.shippingAddress) {
     throw new Error("Shipping address not found");
   }
+  const cartItemsWithSize = cart.items.map((item) => {
+    const size = item.size;
+    if (
+      !size ||
+      !item.productVariant.sizeInStock.some(
+        (sizeInStock) => sizeInStock.size === size,
+      )
+    ) {
+      throw new Error(
+        "O carrinho contém um item sem tamanho válido. Remova-o e adicione o produto novamente.",
+      );
+    }
+
+    return { ...item, size };
+  });
+
   const itemsTotal = cart.items.reduce(
     (acc, item) => acc + (item.productVariant.discountPriceInCents ?? item.productVariant.priceInCents) * item.quantity,
     0,
@@ -76,9 +92,10 @@ export const finishOrder = async (data?: FinishOrderSchema) => {
     }
     orderId = order.id;
     const orderItemsPayload: Array<typeof orderItemTable.$inferInsert> =
-      cart.items.map((item) => ({
+      cartItemsWithSize.map((item) => ({
         orderId: order.id,
         productVariantId: item.productVariant.id,
+        size: item.size,
         quantity: item.quantity,
         priceInCents: item.productVariant.discountPriceInCents ?? item.productVariant.priceInCents,
       }));

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const addProductToCartSchema = z.object({
   productVariantId: z.uuid(),
-  size: z.string(),
+  size: z.string().trim().min(1, "Selecione um tamanho"),
   quantity: z.number().min(1),
 });
 

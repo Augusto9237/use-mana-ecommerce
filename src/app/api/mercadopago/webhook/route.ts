@@ -1,9 +1,15 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { cartItemTable, cartTable, orderItemTable, orderTable, productVariantTable } from "@/db/schema";
+import {
+  cartItemTable,
+  cartTable,
+  orderItemTable,
+  orderTable,
+  productVariantTable,
+} from "@/db/schema";
 
 const MP_FETCH_TIMEOUT_MS = 8_000;
 
@@ -108,23 +114,33 @@ async function markOrderAsPaid(orderId: string, paymentId: number | string) {
     const items = await tx
       .select({
         productVariantId: orderItemTable.productVariantId,
+        size: orderItemTable.size,
         quantity: orderItemTable.quantity,
       })
       .from(orderItemTable)
       .where(eq(orderItemTable.orderId, orderId));
 
-    // Sum per variant and lock always in the same order (by id), so two orders paid at the
-    // same time can never lock each other's variants in opposite order (deadlock).
-    const quantityByVariant = new Map<string, number>();
-    for (const item of items) {
-      quantityByVariant.set(
-        item.productVariantId,
-        (quantityByVariant.get(item.productVariantId) ?? 0) + item.quantity,
-      );
-    }
-    const variantIds = [...quantityByVariant.keys()].sort();
-
+    // Lock variants in a stable order so concurrent payments cannot deadlock.
+    const quantityByVariantAndSize = new Map<string, Map<string, number>>();
     let stockShortfall = 0;
+
+    for (const item of items) {
+      if (!item.size) {
+        stockShortfall += item.quantity;
+        continue;
+      }
+
+      const quantityBySize =
+        quantityByVariantAndSize.get(item.productVariantId) ?? new Map();
+      quantityBySize.set(
+        item.size,
+        (quantityBySize.get(item.size) ?? 0) + item.quantity,
+      );
+      quantityByVariantAndSize.set(item.productVariantId, quantityBySize);
+    }
+    const variantIds = [
+      ...new Set(items.map((item) => item.productVariantId)),
+    ].sort();
 
     for (const variantId of variantIds) {
       const [variant] = await tx
@@ -139,13 +155,18 @@ async function markOrderAsPaid(orderId: string, paymentId: number | string) {
         );
       }
 
-      // order_item does not store the chosen size yet, so stock is taken from the sizes in order.
-      let quantityToSubtract = quantityByVariant.get(variantId) ?? 0;
+      const quantityBySize =
+        quantityByVariantAndSize.get(variantId) ?? new Map<string, number>();
       const sizeInStock = variant.sizeInStock.map((stockItem) => {
-        if (quantityToSubtract <= 0) return stockItem;
+        const quantityToSubtract = quantityBySize.get(stockItem.size);
+        if (quantityToSubtract === undefined) return stockItem;
 
-        const quantitySubtracted = Math.min(stockItem.stock, quantityToSubtract);
-        quantityToSubtract -= quantitySubtracted;
+        const quantitySubtracted = Math.min(
+          stockItem.stock,
+          quantityToSubtract,
+        );
+        quantityBySize.delete(stockItem.size);
+        stockShortfall += quantityToSubtract - quantitySubtracted;
 
         return {
           ...stockItem,
@@ -153,9 +174,11 @@ async function markOrderAsPaid(orderId: string, paymentId: number | string) {
         };
       });
 
-      // The payment is already approved, so the order stays paid; whatever stock was missing
-      // is reported to the caller instead of being silently swallowed.
-      stockShortfall += quantityToSubtract;
+      // Unknown sizes (including legacy order items without a saved size) are never
+      // deducted from another size; report them for manual review instead.
+      for (const quantity of quantityBySize.values()) {
+        stockShortfall += quantity;
+      }
 
       await tx
         .update(productVariantTable)
@@ -171,13 +194,25 @@ async function markOrderAsPaid(orderId: string, paymentId: number | string) {
 
     if (cart) {
       // Remove only what was bought; items added to the cart after the order was created stay.
-      if (variantIds.length > 0) {
+      const purchasedVariantSizes = items.filter(
+        (item): item is (typeof items)[number] & { size: string } =>
+          item.size !== null,
+      );
+
+      if (purchasedVariantSizes.length > 0) {
         await tx
           .delete(cartItemTable)
           .where(
             and(
               eq(cartItemTable.cartId, cart.id),
-              inArray(cartItemTable.productVariantId, variantIds),
+              or(
+                ...purchasedVariantSizes.map((item) =>
+                  and(
+                    eq(cartItemTable.productVariantId, item.productVariantId),
+                    eq(cartItemTable.size, item.size),
+                  ),
+                ),
+              ),
             ),
           );
       }

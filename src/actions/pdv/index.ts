@@ -248,6 +248,21 @@ export const finishPdvOrder = async ({
   if (!cart || cart.items.length === 0) {
     throw new Error("Carrinho vazio ou não encontrado.");
   }
+  const cartItemsWithSize = cart.items.map((item) => {
+    const size = item.size;
+    if (
+      !size ||
+      !item.productVariant.sizeInStock.some(
+        (sizeInStock) => sizeInStock.size === size,
+      )
+    ) {
+      throw new Error(
+        "O carrinho contém um item sem tamanho válido. Remova-o e adicione o produto novamente.",
+      );
+    }
+
+    return { ...item, size };
+  });
 
   const shippingAddress =
     deliveryType === "delivery" && shippingAddressId
@@ -275,6 +290,59 @@ export const finishPdvOrder = async ({
   let orderId: string | undefined;
 
   await db.transaction(async (tx) => {
+    const quantityByVariantAndSize = new Map<string, Map<string, number>>();
+    for (const item of cartItemsWithSize) {
+      const quantityBySize =
+        quantityByVariantAndSize.get(item.productVariant.id) ?? new Map();
+      quantityBySize.set(
+        item.size,
+        (quantityBySize.get(item.size) ?? 0) + item.quantity,
+      );
+      quantityByVariantAndSize.set(item.productVariant.id, quantityBySize);
+    }
+
+    const variantsToUpdate = [...quantityByVariantAndSize.entries()].sort(
+      ([variantIdA], [variantIdB]) => variantIdA.localeCompare(variantIdB),
+    );
+
+    for (const [variantId, quantityBySize] of variantsToUpdate) {
+      const [variant] = await tx
+        .select({ sizeInStock: productVariantTable.sizeInStock })
+        .from(productVariantTable)
+        .where(eq(productVariantTable.id, variantId))
+        .for("update");
+
+      if (!variant) {
+        throw new Error("Uma das variantes do carrinho não existe mais.");
+      }
+
+      const missingSizes = new Set(quantityBySize.keys());
+      const sizeInStock = variant.sizeInStock.map((stockItem) => {
+        const quantity = quantityBySize.get(stockItem.size);
+        if (quantity === undefined) return stockItem;
+
+        missingSizes.delete(stockItem.size);
+        if (stockItem.stock < quantity) {
+          throw new Error(
+            `Estoque insuficiente para o tamanho ${stockItem.size}. Disponível: ${stockItem.stock} unidade(s).`,
+          );
+        }
+
+        return { ...stockItem, stock: stockItem.stock - quantity };
+      });
+
+      if (missingSizes.size > 0) {
+        throw new Error(
+          "Um dos tamanhos do carrinho não está mais disponível para essa variante.",
+        );
+      }
+
+      await tx
+        .update(productVariantTable)
+        .set({ sizeInStock })
+        .where(eq(productVariantTable.id, variantId));
+    }
+
     // 1. Criar pedido
     const [order] = await tx
       .insert(orderTable)
@@ -307,9 +375,10 @@ export const finishPdvOrder = async ({
     orderId = order.id;
 
     // 2. Criar itens do pedido
-    const orderItemsPayload = cart.items.map((item) => ({
+    const orderItemsPayload = cartItemsWithSize.map((item) => ({
       orderId: order.id,
       productVariantId: item.productVariant.id,
+      size: item.size,
       quantity: item.quantity,
       priceInCents:
         item.productVariant.discountPriceInCents ??
@@ -318,31 +387,7 @@ export const finishPdvOrder = async ({
 
     await tx.insert(orderItemTable).values(orderItemsPayload);
 
-    // 3. Abater o estoque das variantes
-    for (const item of cart.items) {
-      let quantityToSubtract = item.quantity;
-      const sizeInStock = item.productVariant.sizeInStock.map((stockItem) => {
-        if (quantityToSubtract <= 0) return stockItem;
-
-        const quantitySubtracted = Math.min(
-          stockItem.stock,
-          quantityToSubtract,
-        );
-        quantityToSubtract -= quantitySubtracted;
-
-        return {
-          ...stockItem,
-          stock: stockItem.stock - quantitySubtracted,
-        };
-      });
-
-      await tx
-        .update(productVariantTable)
-        .set({ sizeInStock })
-        .where(eq(productVariantTable.id, item.productVariant.id));
-    }
-
-    // 4. Limpar o carrinho do cliente
+    // 3. Limpar o carrinho do cliente
     await tx.delete(cartItemTable).where(eq(cartItemTable.cartId, cart.id));
     await tx.delete(cartTable).where(eq(cartTable.id, cart.id));
   });

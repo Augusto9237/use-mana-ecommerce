@@ -1,10 +1,15 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 
 import { db } from "@/db";
-import { cartItemTable, cartTable } from "@/db/schema";
+import {
+  cartItemTable,
+  cartTable,
+  orderItemTable,
+  orderTable,
+} from "@/db/schema";
 import { auth } from "@/lib/auth";
 
 import { AddProductToCartSchema, addProductToCartSchema } from "./schema";
@@ -34,38 +39,30 @@ const addProductToUserCart = async (
     const [newCart] = await db.insert(cartTable).values({ userId }).returning();
     cartId = newCart.id;
   }
-  const now = new Date();
-  const brasilDateStr = now.toLocaleDateString("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  });
-  const startOfDay = new Date(`${brasilDateStr}T00:00:00-03:00`);
-
-  const todayOrderItems = await db.query.orderItemTable.findMany({
-    where: (orderItem, { eq, gte, and }) =>
+  const pendingOrderItems = await db
+    .select({ quantity: orderItemTable.quantity })
+    .from(orderItemTable)
+    .innerJoin(orderTable, eq(orderItemTable.orderId, orderTable.id))
+    .where(
       and(
-        eq(orderItem.productVariantId, data.productVariantId),
-        gte(orderItem.createdAt, startOfDay),
+        eq(orderItemTable.productVariantId, data.productVariantId),
+        eq(orderItemTable.size, data.size),
+        eq(orderTable.status, "pending"),
       ),
-    with: {
-      order: {
-        columns: {
-          status: true,
-        },
-      },
-    },
-  });
+    );
 
-  const orderedTodayQuantity = todayOrderItems
-    .filter((item) => item.order?.status !== "canceled")
-    .reduce((sum, item) => sum + item.quantity, 0);
-
-  const availableStock = sizeInStock.stock - orderedTodayQuantity;
+  const pendingQuantity = pendingOrderItems.reduce(
+    (sum, item) => sum + item.quantity,
+    0,
+  );
+  const availableStock = sizeInStock.stock - pendingQuantity;
 
   const cartItem = await db.query.cartItemTable.findFirst({
     where: (cartItem, { eq, and }) =>
       and(
         eq(cartItem.cartId, cartId),
         eq(cartItem.productVariantId, data.productVariantId),
+        eq(cartItem.size, data.size),
       ),
   });
   const currentCartQuantity = cartItem?.quantity ?? 0;
@@ -91,6 +88,7 @@ const addProductToUserCart = async (
     await db.insert(cartItemTable).values({
       cartId,
       productVariantId: data.productVariantId,
+      size: data.size,
       quantity: data.quantity,
     });
   }
@@ -103,13 +101,13 @@ const getSession = async () =>
 
 export const addProductToCart = async (data: AddProductToCartSchema) => {
   try {
-    addProductToCartSchema.parse(data);
+    const parsedData = addProductToCartSchema.parse(data);
     const session = await getSession();
     if (!session?.user) {
       throw new Error("Usuário não autenticado");
     }
 
-    await addProductToUserCart(data, session.user.id);
+    await addProductToUserCart(parsedData, session.user.id);
     return { success: true as const };
   } catch (error) {
     console.error("Erro ao adicionar produto ao carrinho:", error);
@@ -128,7 +126,7 @@ export const addProductToPdvCart = async (
   userId: string,
 ) => {
   try {
-    addProductToCartSchema.parse(data);
+    const parsedData = addProductToCartSchema.parse(data);
     if (typeof userId !== "string" || !userId.trim()) {
       throw new Error("Cliente não informado");
     }
@@ -147,7 +145,7 @@ export const addProductToPdvCart = async (
       throw new Error("Cliente não encontrado");
     }
 
-    await addProductToUserCart(data, customer.id);
+    await addProductToUserCart(parsedData, customer.id);
     return { success: true as const };
   } catch (error) {
     console.error("Erro ao adicionar produto ao carrinho do PDV:", error);

@@ -20,11 +20,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  finishPdvOrder,
-  updatePdvCartShippingAddress,
-} from "@/actions/pdv";
-import { lookupZipcode } from "@/lib/lookup-zipcode";
+import { finishPdvOrder, updatePdvCartShippingAddress } from "@/actions/pdv";
 import { AddressForm } from "@/components/common/address-form";
 import { Button } from "@/components/ui/button";
 import {
@@ -75,6 +71,7 @@ interface PdvConfirmationContentProps {
   customer: CustomerData;
   addresses: ShippingAddress[];
   defaultShippingAddressId: string | null;
+  initialShippingFeeInCents: number | null;
   items: CartItemData[];
 }
 
@@ -82,19 +79,25 @@ export function PdvConfirmationContent({
   customer,
   addresses: initialAddresses,
   defaultShippingAddressId,
+  initialShippingFeeInCents,
   items: initialItems,
 }: PdvConfirmationContentProps) {
   const router = useRouter();
-  const [addresses, setAddresses] = useState<ShippingAddress[]>(initialAddresses);
+  const [addresses, setAddresses] =
+    useState<ShippingAddress[]>(initialAddresses);
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(
     defaultShippingAddressId || addresses[0]?.id || null,
   );
-  const [deliveryType, setDeliveryType] = useState<"pickup" | "delivery">("pickup");
+  const [deliveryType, setDeliveryType] = useState<"pickup" | "delivery">(
+    "pickup",
+  );
   const [paymentMethod, setPaymentMethod] = useState<
     "money" | "pix" | "credit_card" | "debit_card"
   >("pix");
 
-  const [shippingFeeInCents, setShippingFeeInCents] = useState<number>(0);
+  const [shippingFeeInCents, setShippingFeeInCents] = useState<number>(
+    initialShippingFeeInCents ?? 0,
+  );
   const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
   const [isFinishingOrder, setIsFinishingOrder] = useState(false);
 
@@ -125,20 +128,21 @@ export function PdvConfirmationContent({
 
     try {
       setIsCalculatingShipping(true);
-      await updatePdvCartShippingAddress({
+      const shipping = await updatePdvCartShippingAddress({
         customerId: customer.id,
         shippingAddressId: selectedAddressId,
       });
 
-      const address = addresses.find((item) => item.id === selectedAddressId);
-      if (!address) {
-        toast.error("Endereço selecionado não encontrado.");
-        return;
+      if (shipping.shippingFeeInCents === null) {
+        throw new Error(
+          "Não foi possível calcular o frete para esse endereço.",
+        );
       }
 
-      const shipping = await lookupZipcode(address.zipCode);
-      setShippingFeeInCents(shipping.valorFrete);
-      toast.success(`Frete tabelado calculado: ${formatCentsToBRL(shipping.valorFrete)}.`);
+      setShippingFeeInCents(shipping.shippingFeeInCents);
+      toast.success(
+        `Frete tabelado via ${shipping.transportadora}: ${formatCentsToBRL(shipping.shippingFeeInCents)}.`,
+      );
     } catch (error: any) {
       toast.error(error.message || "Erro ao calcular frete.");
       console.error(error);
@@ -149,8 +153,7 @@ export function PdvConfirmationContent({
 
   // Concluir a venda do PDV
   const handleFinishSale = async () => {
-    const addressToUse =
-      selectedAddressId || addresses[0]?.id;
+    const addressToUse = selectedAddressId || addresses[0]?.id;
 
     if (deliveryType === "delivery" && !addressToUse) {
       toast.error(
@@ -172,7 +175,6 @@ export function PdvConfirmationContent({
         shippingAddressId: addressToUse,
         paymentMethod,
         deliveryType,
-        shippingFeeInCents: finalShippingFee,
       });
 
       if (result.success && result.orderId) {
@@ -194,8 +196,8 @@ export function PdvConfirmationContent({
           paymentMethod,
           items,
           subtotalInCents,
-          shippingFeeInCents: finalShippingFee,
-          totalInCents,
+          shippingFeeInCents: result.shippingFeeInCents,
+          totalInCents: subtotalInCents + result.shippingFeeInCents,
         };
 
         setReceiptModalData(receiptData);
@@ -226,9 +228,8 @@ export function PdvConfirmationContent({
   // Visualizar / Imprimir comprovante ou prévia completa
   const handleOpenReceiptPreview = () => {
     const addressUsed =
-      addresses.find(
-        (a) => a.id === (selectedAddressId || addresses[0]?.id),
-      ) || null;
+      addresses.find((a) => a.id === (selectedAddressId || addresses[0]?.id)) ||
+      null;
 
     setReceiptModalData(
       receiptModalData || {
@@ -253,48 +254,50 @@ export function PdvConfirmationContent({
   return (
     <div className="space-y-6">
       {/* Barra de navegação e cabeçalho */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
             Finalização da Venda (PDV)
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Confirme os dados de entrega, resumo dos produtos e forma de pagamento.
+          <p className="text-muted-foreground text-sm">
+            Confirme os dados de entrega, resumo dos produtos e forma de
+            pagamento.
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
         {/* Coluna da esquerda: Tipo de Entrega e Endereço */}
-        <div className="lg:col-span-2 space-y-5">
+        <div className="space-y-5 lg:col-span-2">
           {/* 1. Modalidade de entrega */}
           <Card>
-            <CardHeader className="border-b border-border">
+            <CardHeader className="border-border border-b">
               <CardTitle className="flex items-center gap-2">
                 Modalidade de Entrega
               </CardTitle>
               <CardDescription>
-                Escolha se o cliente irá retirar no balcão da loja ou receber via entrega
+                Escolha se o cliente irá retirar no balcão da loja ou receber
+                via entrega
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div
                   onClick={() => setDeliveryType("pickup")}
                   className={cn(
-                    "flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all",
+                    "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all",
                     deliveryType === "pickup"
-                      ? "border-primary bg-primary/5 ring-1 ring-primary"
+                      ? "border-primary bg-primary/5 ring-primary ring-1"
                       : "border-border hover:bg-muted/40",
                   )}
                 >
-                  <Store className="size-5 text-primary shrink-0 mt-0.5" />
+                  <Store className="text-primary mt-0.5 size-5 shrink-0" />
                   <div>
                     <p className="text-sm font-semibold">Retirada no Balcão</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
+                    <p className="text-muted-foreground mt-0.5 text-xs">
                       Cliente retira o produto presencialmente no PDV.
                     </p>
-                    <span className="inline-block mt-2 text-xs font-bold text-emerald-500">
+                    <span className="mt-2 inline-block text-xs font-bold text-emerald-500">
                       Frete Grátis
                     </span>
                   </div>
@@ -303,19 +306,19 @@ export function PdvConfirmationContent({
                 <div
                   onClick={() => setDeliveryType("delivery")}
                   className={cn(
-                    "flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all",
+                    "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all",
                     deliveryType === "delivery"
-                      ? "border-primary bg-primary/5 ring-1 ring-primary"
+                      ? "border-primary bg-primary/5 ring-primary ring-1"
                       : "border-border hover:bg-muted/40",
                   )}
                 >
-                  <Truck className="size-5 text-primary shrink-0 mt-0.5" />
+                  <Truck className="text-primary mt-0.5 size-5 shrink-0" />
                   <div>
                     <p className="text-sm font-semibold">Entrega no Endereço</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
+                    <p className="text-muted-foreground mt-0.5 text-xs">
                       Envio via Mototaxi / Barco para o endereço do cliente.
                     </p>
-                    <span className="inline-block mt-2 text-xs font-semibold text-primary">
+                    <span className="text-primary mt-2 inline-block text-xs font-semibold">
                       {shippingFeeInCents > 0
                         ? formatCentsToBRL(shippingFeeInCents)
                         : "Calcular frete"}
@@ -330,7 +333,7 @@ export function PdvConfirmationContent({
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-3">
               <div>
-                <CardTitle className="text-base flex items-center gap-2">
+                <CardTitle className="flex items-center gap-2 text-base">
                   {deliveryType === "delivery"
                     ? "Endereço de Entrega"
                     : "Endereço de Cadastro / Faturamento"}
@@ -350,16 +353,19 @@ export function PdvConfirmationContent({
                 }}
                 onSuccess={(newId) => {
                   setSelectedAddressId(newId);
+                  setShippingFeeInCents(0);
                   router.refresh();
                 }}
               />
             </CardHeader>
             <CardContent className="space-y-4">
               {addresses.length === 0 ? (
-                <div className="py-6 text-center border rounded-lg border-dashed">
-                  <MapPin className="mx-auto size-8 text-muted-foreground opacity-40 mb-2" />
-                  <p className="text-sm font-medium">Nenhum endereço cadastrado</p>
-                  <p className="text-xs text-muted-foreground mb-3">
+                <div className="rounded-lg border border-dashed py-6 text-center">
+                  <MapPin className="text-muted-foreground mx-auto mb-2 size-8 opacity-40" />
+                  <p className="text-sm font-medium">
+                    Nenhum endereço cadastrado
+                  </p>
+                  <p className="text-muted-foreground mb-3 text-xs">
                     Cadastre o endereço do cliente para prosseguir com a venda.
                   </p>
                 </div>
@@ -378,23 +384,27 @@ export function PdvConfirmationContent({
                         key={addr.id}
                         htmlFor={addr.id}
                         className={cn(
-                          "block rounded-lg border cursor-pointer transition-colors",
+                          "block cursor-pointer rounded-lg border transition-colors",
                           selectedAddressId === addr.id
                             ? "border-primary bg-primary/5"
                             : "border-border hover:bg-muted/30",
                         )}
                       >
-                        <Field orientation="horizontal" className="items-center justify-between gap-3">
+                        <Field
+                          orientation="horizontal"
+                          className="items-center justify-between gap-3"
+                        >
                           <FieldContent className="min-w-0">
                             <FieldTitle className="text-sm font-medium">
                               {addr.recipientName}
                             </FieldTitle>
-                            <p className="text-xs text-muted-foreground truncate">
+                            <p className="text-muted-foreground truncate text-xs">
                               {addr.street}, {addr.number}
                               {addr.complement && ` - ${addr.complement}`}
                             </p>
-                            <p className="text-xs text-muted-foreground">
-                              {addr.neighborhood}, {addr.city} - {addr.state} • CEP {addr.zipCode}
+                            <p className="text-muted-foreground text-xs">
+                              {addr.neighborhood}, {addr.city} - {addr.state} •
+                              CEP {addr.zipCode}
                             </p>
                           </FieldContent>
                           <RadioGroupItem value={addr.id} id={addr.id} />
@@ -436,7 +446,7 @@ export function PdvConfirmationContent({
           {/* 3. Forma de Pagamento no PDV */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
+              <CardTitle className="flex items-center gap-2 text-base">
                 Forma de Pagamento
               </CardTitle>
               <CardDescription>
@@ -444,56 +454,56 @@ export function PdvConfirmationContent({
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div
                   onClick={() => setPaymentMethod("pix")}
                   className={cn(
-                    "flex flex-col items-center justify-center p-3 rounded-lg border cursor-pointer gap-2 text-center transition-all",
+                    "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border p-3 text-center transition-all",
                     paymentMethod === "pix"
-                      ? "border-primary bg-primary/5 ring-1 ring-primary font-semibold"
+                      ? "border-primary bg-primary/5 ring-primary font-semibold ring-1"
                       : "border-border hover:bg-muted/40",
                   )}
                 >
-                  <QrCode className="size-5 text-primary" />
+                  <QrCode className="text-primary size-5" />
                   <span className="text-xs">PIX</span>
                 </div>
 
                 <div
                   onClick={() => setPaymentMethod("credit_card")}
                   className={cn(
-                    "flex flex-col items-center justify-center p-3 rounded-lg border cursor-pointer gap-2 text-center transition-all",
+                    "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border p-3 text-center transition-all",
                     paymentMethod === "credit_card"
-                      ? "border-primary bg-primary/5 ring-1 ring-primary font-semibold"
+                      ? "border-primary bg-primary/5 ring-primary font-semibold ring-1"
                       : "border-border hover:bg-muted/40",
                   )}
                 >
-                  <CreditCard className="size-5 text-primary" />
+                  <CreditCard className="text-primary size-5" />
                   <span className="text-xs">Crédito</span>
                 </div>
 
                 <div
                   onClick={() => setPaymentMethod("debit_card")}
                   className={cn(
-                    "flex flex-col items-center justify-center p-3 rounded-lg border cursor-pointer gap-2 text-center transition-all",
+                    "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border p-3 text-center transition-all",
                     paymentMethod === "debit_card"
-                      ? "border-primary bg-primary/5 ring-1 ring-primary font-semibold"
+                      ? "border-primary bg-primary/5 ring-primary font-semibold ring-1"
                       : "border-border hover:bg-muted/40",
                   )}
                 >
-                  <CreditCard className="size-5 text-primary" />
+                  <CreditCard className="text-primary size-5" />
                   <span className="text-xs">Débito</span>
                 </div>
 
                 <div
                   onClick={() => setPaymentMethod("money")}
                   className={cn(
-                    "flex flex-col items-center justify-center p-3 rounded-lg border cursor-pointer gap-2 text-center transition-all",
+                    "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border p-3 text-center transition-all",
                     paymentMethod === "money"
-                      ? "border-primary bg-primary/5 ring-1 ring-primary font-semibold"
+                      ? "border-primary bg-primary/5 ring-primary font-semibold ring-1"
                       : "border-border hover:bg-muted/40",
                   )}
                 >
-                  <Banknote className="size-5 text-primary" />
+                  <Banknote className="text-primary size-5" />
                   <span className="text-xs">Dinheiro</span>
                 </div>
               </div>
@@ -504,7 +514,7 @@ export function PdvConfirmationContent({
         {/* Coluna da direita: Resumo do Pedido e Botão Finalizar */}
         <div className="space-y-5">
           <Card className="w-full">
-            <CardHeader className="border-b border-border">
+            <CardHeader className="border-border border-b">
               <CardTitle>Resumo do Pedido</CardTitle>
               Cliente: {customer.name} - {customer.email}
             </CardHeader>
@@ -513,14 +523,17 @@ export function PdvConfirmationContent({
               <ScrollArea className="max-h-80 pr-2">
                 <div className="space-y-3">
                   {items.map((item) => (
-                    <div className="flex items-center justify-between" key={item.id}>
+                    <div
+                      className="flex items-center justify-between"
+                      key={item.id}
+                    >
                       <div className="flex items-center gap-4">
                         <Image
                           src={item.imageUrl}
                           alt={item.name}
                           width={78}
                           height={78}
-                          className="rounded-lg aspect-square object-cover size-[80px]"
+                          className="aspect-square size-[80px] rounded-lg object-cover"
                         />
                         <div className="flex flex-col gap-1">
                           <p className="text-sm font-semibold">{item.name}</p>
@@ -550,15 +563,15 @@ export function PdvConfirmationContent({
                   </span>
                 </div>
 
-                <div className="flex justify-between items-center">
+                <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Frete</span>
                   <span className="font-medium">
                     {deliveryType === "pickup" ? (
-                      <span className="text-emerald-500 font-bold">GRÁTIS</span>
+                      <span className="font-bold text-emerald-500">GRÁTIS</span>
                     ) : shippingFeeInCents > 0 ? (
                       formatCentsToBRL(shippingFeeInCents)
                     ) : (
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-muted-foreground text-xs">
                         Não calculado
                       </span>
                     )}
@@ -567,16 +580,16 @@ export function PdvConfirmationContent({
 
                 <Separator />
 
-                <div className="flex justify-between items-center pt-1">
+                <div className="flex items-center justify-between pt-1">
                   <span className="text-base font-bold">Total a Pagar</span>
-                  <span className="text-xl font-extrabold text-primary">
+                  <span className="text-primary text-xl font-extrabold">
                     {formatCentsToBRL(totalInCents)}
                   </span>
                 </div>
               </div>
 
               {/* Botões de Ação */}
-              <div className="pt-2 space-y-2">
+              <div className="space-y-2 pt-2">
                 {isSaleCompleted ? (
                   <>
                     <Button
@@ -668,4 +681,3 @@ export function PdvConfirmationContent({
     </div>
   );
 }
-

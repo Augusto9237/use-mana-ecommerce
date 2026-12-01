@@ -9,10 +9,9 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
-import AutoScroll from "embla-carousel-auto-scroll"
+import AutoScroll from "embla-carousel-auto-scroll";
 import { Progress } from "@/components/ui/progress";
 import Image from "next/image";
-import { lookupZipcode } from "@/lib/lookup-zipcode";
 
 interface promotions {
   id: string;
@@ -25,12 +24,14 @@ interface promotions {
 }
 
 interface CarouselWithProgressProps {
-  promotions: promotions[]
+  promotions: promotions[];
 }
 
 const baseUrl = process.env.NEXT_PUBLIC_URL;
 
-export default function CarouselWithProgress({ promotions }: CarouselWithProgressProps) {
+export default function CarouselWithProgress({
+  promotions,
+}: CarouselWithProgressProps) {
   const [api, setApi] = React.useState<CarouselApi>();
   const [current, setCurrent] = React.useState(0);
   const [count, setCount] = React.useState(0);
@@ -52,13 +53,15 @@ export default function CarouselWithProgress({ promotions }: CarouselWithProgres
 
   return (
     <div className="w-full py-4">
-      <Carousel className="w-full" setApi={setApi}
+      <Carousel
+        className="w-full"
+        setApi={setApi}
         plugins={[
           AutoScroll({
             speed: 0.4,
             startDelay: 0,
-            stopOnInteraction: false
-          })
+            stopOnInteraction: false,
+          }),
         ]}
         opts={{
           align: "start",
@@ -82,7 +85,7 @@ export default function CarouselWithProgress({ promotions }: CarouselWithProgres
           ))}
         </CarouselContent>
       </Carousel>
-      <Progress className="mt-5 mx-auto w-24 h-2" value={progress} />
+      <Progress className="mx-auto mt-5 h-2 w-24" value={progress} />
     </div>
   );
 }

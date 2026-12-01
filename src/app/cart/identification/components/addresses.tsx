@@ -18,7 +18,6 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { shippingAddressTable } from "@/db/schema";
 import { useCreateShippingAddress } from "@/hooks/mutations/use-create-shipping-address";
 import { useUpdateCartShippingAddress } from "@/hooks/mutations/use-update-cart-shipping-address";
-import { useCart } from "@/hooks/queries/use-cart";
 import { useUserAddresses } from "@/hooks/queries/use-user-addresses";
 
 import { AddressForm } from "@/components/common/address-form";
@@ -48,19 +47,29 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddressesProps {
   shippingAddresses: (typeof shippingAddressTable.$inferSelect)[];
   defaultShippingAddressId: string | null;
+  initialShippingFeeInCents: number | null;
 }
 
 const Addresses = ({
   shippingAddresses,
   defaultShippingAddressId,
+  initialShippingFeeInCents,
 }: AddressesProps) => {
   const router = useRouter();
 
   const [selectedAddress, setSelectedAddress] = useState<string | null>(
     defaultShippingAddressId || null,
   );
-  const [carrier, setCarrier] = useState<string>("");
-  const [shippingFeeInCents, setShippingFeeInCents] = useState<number>(0);
+  const [carrier, setCarrier] = useState<string>(
+    initialShippingFeeInCents === 500
+      ? "Motoboy"
+      : initialShippingFeeInCents === 1000
+        ? "Barco"
+        : "",
+  );
+  const [shippingFeeInCents, setShippingFeeInCents] = useState<number>(
+    initialShippingFeeInCents ?? 0,
+  );
   const [deliveryType, setDeliveryType] = useState<"delivery" | "pickup">(
     "delivery",
   );
@@ -68,6 +77,12 @@ const Addresses = ({
   const { data: addresses, isLoading } = useUserAddresses({
     initialData: shippingAddresses,
   });
+
+  const handleAddressSelection = (addressId: string | null) => {
+    setSelectedAddress(addressId);
+    setCarrier("");
+    setShippingFeeInCents(0);
+  };
 
   const handleGoToPayment = async () => {
     if (!selectedAddress || selectedAddress === "add_new") return;
@@ -92,8 +107,8 @@ const Addresses = ({
   };
 
   return (
-    <div className="space-y-4 h-full flex-1 min-h-0">
-      <Card className="flex-1 h-full min-h-0">
+    <div className="h-full min-h-0 flex-1 space-y-4">
+      <Card className="h-full min-h-0 flex-1">
         <div className="space-y-5">
           <CardHeader className="flex items-center justify-between">
             <CardTitle>Endereço de entrega</CardTitle>
@@ -107,7 +122,9 @@ const Addresses = ({
               <ScrollArea className="h-full">
                 <RadioGroup
                   value={selectedAddress}
-                  onValueChange={setSelectedAddress}
+                  onValueChange={(addressId) =>
+                    handleAddressSelection(addressId)
+                  }
                 >
                   {addresses?.length === 0 && (
                     <div className="py-4 text-center">
@@ -124,14 +141,19 @@ const Addresses = ({
                       onClick={(e) => {
                         if (selectedAddress === address.id) {
                           e.preventDefault();
-                          setSelectedAddress(null);
+                          handleAddressSelection(null);
                         }
                       }}
                     >
-                      <Field orientation="horizontal" className="flex items-center">
-                        <MapPin className="size-7 md:size-5 my-auto" />
+                      <Field
+                        orientation="horizontal"
+                        className="flex items-center"
+                      >
+                        <MapPin className="my-auto size-7 md:size-5" />
                         <FieldContent>
-                          <FieldTitle className="text-sm">{formatAddress(address)}</FieldTitle>
+                          <FieldTitle className="text-sm">
+                            {formatAddress(address)}
+                          </FieldTitle>
                         </FieldContent>
                         <RadioGroupItem value={address.id} id={address.id} />
                       </Field>
@@ -155,8 +177,17 @@ const Addresses = ({
                 </Button>
               </div>
             ) : (
-              <div className="mt-4 w-full flex flex-col">
-                <AddressForm linkToCart />
+              <div className="mt-4 flex w-full flex-col">
+                <AddressForm
+                  linkToCart
+                  onSuccess={(addressId, shipping) => {
+                    handleAddressSelection(addressId);
+                    if (shipping) {
+                      setShippingFeeInCents(shipping.valorFrete);
+                      setCarrier(shipping.transportadora);
+                    }
+                  }}
+                />
               </div>
             )}
           </CardContent>
@@ -173,12 +204,18 @@ const Addresses = ({
           ) : null}
         </div>
       </Card>
-      <div className="flex max-sm:flex-col-reverse  w-full sm:justify-end gap-4 sm:gap-5  max-w-screen-xl mx-auto">
-        <Link href="/" >
-          <Button variant="outline" className="max-sm:w-full">Continuar Comprando</Button>
+      <div className="mx-auto flex w-full max-w-screen-xl gap-4 max-sm:flex-col-reverse sm:justify-end sm:gap-5">
+        <Link href="/">
+          <Button variant="outline" className="max-sm:w-full">
+            Continuar Comprando
+          </Button>
         </Link>
 
-        <Button disabled={shippingFeeInCents === 0} variant={shippingFeeInCents === 0 ? "outline" : "default"} className="max-sm:w-full">
+        <Button
+          disabled={shippingFeeInCents === 0}
+          variant={shippingFeeInCents === 0 ? "outline" : "default"}
+          className="max-sm:w-full"
+        >
           <Link
             href={`/cart/confirmation?deliveryType=${deliveryType}`}
             aria-disabled={shippingFeeInCents === 0}
@@ -186,9 +223,8 @@ const Addresses = ({
             Finalizar compra
           </Link>
         </Button>
-
       </div>
-    </div >
+    </div>
   );
 };
 

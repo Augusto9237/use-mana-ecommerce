@@ -15,6 +15,7 @@ import {
   userTable,
 } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { lookupZipcode } from "@/lib/lookup-zipcode";
 import {
   createShippingAddressSchema,
   type CreateShippingAddressSchema,
@@ -27,7 +28,9 @@ const getAdminSession = async () => {
   });
 
   if (!session?.user || session.user.role !== "admin") {
-    throw new Error("Não autorizado. Apenas administradores podem acessar o PDV.");
+    throw new Error(
+      "Não autorizado. Apenas administradores podem acessar o PDV.",
+    );
   }
 
   return session;
@@ -83,7 +86,10 @@ export const createPdvShippingAddress = async (
   if (cart) {
     await db
       .update(cartTable)
-      .set({ shippingAddressId: shippingAddress.id })
+      .set({
+        shippingAddressId: shippingAddress.id,
+        shippingFeeInCents: null,
+      })
       .where(eq(cartTable.id, cart.id));
   }
 
@@ -144,6 +150,20 @@ export const updatePdvShippingAddress = async ({
     throw new Error("Endereço de entrega não encontrado para este cliente.");
   }
 
+  const cart = await db.query.cartTable.findFirst({
+    where: and(
+      eq(cartTable.userId, customerId),
+      eq(cartTable.shippingAddressId, addressId),
+    ),
+    columns: { id: true },
+  });
+  if (cart) {
+    await db
+      .update(cartTable)
+      .set({ shippingFeeInCents: null })
+      .where(eq(cartTable.id, cart.id));
+  }
+
   revalidatePath(`/admin/pdv/confimation?customerId=${customerId}`);
   return shippingAddress;
 };
@@ -172,6 +192,7 @@ export const updatePdvCartShippingAddress = async ({
     throw new Error("Carrinho do cliente não encontrado.");
   }
 
+  let shipping: Awaited<ReturnType<typeof lookupZipcode>> | null = null;
   if (shippingAddressId) {
     const shippingAddress = await db.query.shippingAddressTable.findFirst({
       where: and(
@@ -183,19 +204,26 @@ export const updatePdvCartShippingAddress = async ({
     if (!shippingAddress) {
       throw new Error("Endereço de entrega não encontrado para este cliente.");
     }
+
+    shipping = await lookupZipcode(shippingAddress.zipCode);
   }
 
   await db
     .update(cartTable)
     .set({
       shippingAddressId,
+      shippingFeeInCents: shipping?.valorFrete ?? null,
     })
     .where(eq(cartTable.id, cart.id));
 
   revalidatePath(`/admin/pdv/confimation?customerId=${customerId}`);
   revalidatePath(`/admin/pdv/confirmation?customerId=${customerId}`);
 
-  return { success: true };
+  return {
+    success: true,
+    shippingFeeInCents: shipping?.valorFrete ?? null,
+    transportadora: shipping?.transportadora ?? null,
+  };
 };
 
 interface FinishPdvOrderParams {
@@ -203,7 +231,6 @@ interface FinishPdvOrderParams {
   shippingAddressId?: string | null;
   paymentMethod: "money" | "pix" | "credit_card" | "debit_card";
   deliveryType: "pickup" | "delivery";
-  shippingFeeInCents?: number;
 }
 
 /**
@@ -218,7 +245,6 @@ export const finishPdvOrder = async ({
   shippingAddressId,
   paymentMethod,
   deliveryType,
-  shippingFeeInCents = 0,
 }: FinishPdvOrderParams) => {
   const session = await getAdminSession();
 
@@ -267,12 +293,30 @@ export const finishPdvOrder = async ({
   const shippingAddress =
     deliveryType === "delivery" && shippingAddressId
       ? await db.query.shippingAddressTable.findFirst({
-          where: eq(shippingAddressTable.id, shippingAddressId),
+          where: and(
+            eq(shippingAddressTable.id, shippingAddressId),
+            eq(shippingAddressTable.userId, customer.id),
+          ),
         })
       : undefined;
 
   if (deliveryType === "delivery" && !shippingAddress) {
     throw new Error("Endereço de entrega/cobrança não encontrado.");
+  }
+  if (
+    deliveryType === "delivery" &&
+    cart.shippingAddressId !== shippingAddressId
+  ) {
+    throw new Error(
+      "Calcule o frete para o endereço selecionado antes de finalizar a venda.",
+    );
+  }
+  const finalShippingFee =
+    deliveryType === "pickup" ? 0 : cart.shippingFeeInCents;
+  if (finalShippingFee === null) {
+    throw new Error(
+      "Frete não calculado. Selecione o endereço e calcule o frete novamente.",
+    );
   }
 
   const itemsTotal = cart.items.reduce(
@@ -284,7 +328,6 @@ export const finishPdvOrder = async ({
     0,
   );
 
-  const finalShippingFee = deliveryType === "pickup" ? 0 : shippingFeeInCents;
   const totalPriceInCents = itemsTotal + finalShippingFee;
 
   let orderId: string | undefined;
@@ -399,6 +442,5 @@ export const finishPdvOrder = async ({
   revalidatePath("/admin/pdv");
   revalidatePath("/admin/orders");
 
-  return { success: true, orderId };
+  return { success: true, orderId, shippingFeeInCents: finalShippingFee };
 };
-

@@ -1,11 +1,11 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { db } from "@/db";
-import { shippingAddressTable } from "@/db/schema";
+import { cartTable, shippingAddressTable } from "@/db/schema";
 import { auth } from "@/lib/auth";
 
 import {
@@ -26,6 +26,14 @@ export const updateShippingAddress = async (
     throw new Error("Unauthorized");
   }
 
+  const linkedCart = await db.query.cartTable.findFirst({
+    where: and(
+      eq(cartTable.userId, session.user.id),
+      eq(cartTable.shippingAddressId, data.id),
+    ),
+    columns: { id: true },
+  });
+
   const [shippingAddress] = await db
     .update(shippingAddressTable)
     .set({
@@ -43,6 +51,13 @@ export const updateShippingAddress = async (
     })
     .where(eq(shippingAddressTable.id, data.id))
     .returning();
+
+  if (linkedCart) {
+    await db
+      .update(cartTable)
+      .set({ shippingFeeInCents: null })
+      .where(eq(cartTable.id, linkedCart.id));
+  }
 
   revalidatePath("/cart/identification");
   revalidatePath("/addreses");

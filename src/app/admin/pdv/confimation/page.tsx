@@ -87,7 +87,7 @@ export default async function PdvConfirmationPage(
 
   return (
     <AdminLayout>
-      <div className="w-full  py-2">
+      <div className="w-full py-2">
         <PdvConfirmationContent
           customer={{
             id: customer.id,
@@ -97,10 +97,12 @@ export default async function PdvConfirmationPage(
           }}
           addresses={shippingAddresses}
           defaultShippingAddressId={cart?.shippingAddress?.id || null}
+          initialShippingFeeInCents={
+            cart?.shippingAddressId ? cart.shippingFeeInCents : null
+          }
           items={cartItems}
         />
       </div>
     </AdminLayout>
   );
 }
-

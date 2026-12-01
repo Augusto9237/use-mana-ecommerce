@@ -44,12 +44,15 @@ const IdentificationPage = async () => {
   });
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <Header />
-      <div className="px-5 pt-30 pb-8 flex-1 w-full h-full min-h-0 max-w-screen-xl mx-auto">
+      <div className="mx-auto h-full min-h-0 w-full max-w-screen-xl flex-1 px-5 pt-30 pb-8">
         <Addresses
           shippingAddresses={shippingAddresses}
           defaultShippingAddressId={cart.shippingAddress?.id || null}
+          initialShippingFeeInCents={
+            cart.shippingAddressId ? cart.shippingFeeInCents : null
+          }
         />
       </div>
       <Footer />

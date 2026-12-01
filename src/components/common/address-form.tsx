@@ -52,7 +52,10 @@ interface AddressFormProps {
   };
   address?: ShippingAddress;
   trigger?: React.ReactNode;
-  onSuccess?: (addressId: string) => void;
+  onSuccess?: (
+    addressId: string,
+    shipping?: { valorFrete: number; transportadora: string },
+  ) => void;
 }
 
 export function AddressForm({
@@ -91,6 +94,7 @@ export function AddressForm({
     try {
       setIsSubmitting(true);
       let addressId: string;
+      let shipping: { valorFrete: number; transportadora: string } | undefined;
 
       if (customerId) {
         const savedAddress = address
@@ -108,7 +112,7 @@ export function AddressForm({
         const newAddress = await createAddressMutation.mutateAsync(values);
         addressId = newAddress.id;
         if (linkToCart) {
-          await updateCartAddressMutation.mutateAsync({
+          shipping = await updateCartAddressMutation.mutateAsync({
             shippingAddressId: addressId,
           });
         }
@@ -125,7 +129,7 @@ export function AddressForm({
       } else {
         form.reset();
       }
-      onSuccess?.(addressId);
+      onSuccess?.(addressId, shipping);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Erro ao salvar endereço.",
@@ -165,7 +169,7 @@ export function AddressForm({
             onSubmit={form.handleSubmit(onSubmit)}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="scroll-fade-y no-scrollbar flex-1 space-y-4 overflow-y-auto py-2 mb-1 pr-2">
+            <div className="scroll-fade-y no-scrollbar mb-1 flex-1 space-y-4 overflow-y-auto py-2 pr-2">
               <FormField
                 control={form.control}
                 name="fullName"

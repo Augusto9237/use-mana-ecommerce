@@ -93,6 +93,7 @@ const ConfirmationPage = async ({ searchParams }: ConfirmationPageProps) => {
             id: item.productVariant.id,
             name: item.productVariant.product.name,
             variantName: item.productVariant.name,
+            size: item.productVariant.sizeInStock[0].size,
             quantity: item.quantity,
             priceInCents: item.productVariant.discountPriceInCents ?? item.productVariant.priceInCents,
             imageUrl: Array.isArray(item.productVariant.imageUrl)

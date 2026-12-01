@@ -13,6 +13,7 @@ interface CartSummaryProps {
     id: string;
     name: string;
     variantName: string;
+    size: string;
     quantity: number;
     priceInCents: number;
     imageUrl: string;
@@ -44,7 +45,7 @@ const CartSummary = ({
               <div className="flex flex-col gap-1">
                 <p className="text-sm font-semibold">{product.name}</p>
                 <p className="text-muted-foreground text-xs font-medium">
-                  {product.variantName}
+                  {product.variantName} - {product.size}
                 </p>
               </div>
             </div>

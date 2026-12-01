@@ -128,15 +128,6 @@ export function UploadFiles({
                 </div>
 
                 <DialogFooter className="flex w-full bg-card border-t border-border p-5">
-                    {/* <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => handleOpenChange(false)}
-                        disabled={control.isPending}
-                    >
-                        Cancelar
-                    </Button> */}
-
                     <Button
                         type="button"
                         onClick={handleSave}

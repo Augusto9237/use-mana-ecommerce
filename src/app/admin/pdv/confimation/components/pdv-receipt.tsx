@@ -154,7 +154,7 @@ export const PdvReceipt = forwardRef<HTMLDivElement, PdvReceiptProps>(
                 </div>
                 <div className="flex justify-between text-[10px] text-zinc-600 pl-3">
                   <span>
-                    Tam: {item.size || "Único"}
+                    Tam: {item.size || "Tamanho não registrado"}
                     {item.color ? ` • Cor: ${item.color}` : ""}
                   </span>
                   <span>

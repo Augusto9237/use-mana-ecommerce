@@ -525,7 +525,7 @@ export function PdvConfirmationContent({
                         <div className="flex flex-col gap-1">
                           <p className="text-sm font-semibold">{item.name}</p>
                           <p className="text-muted-foreground text-xs font-medium">
-                            {item.variantName}
+                            {item.variantName} • Tam. {item.size}
                           </p>
                         </div>
                       </div>

@@ -13,7 +13,7 @@ interface CartItemProps {
   id: string;
   productName: string;
   productVariantId: string;
-  size: string;
+  size: string | null;
   productVariantName: string;
   productVariantImageUrl: string;
   productVariantPriceInCents: number;
@@ -33,7 +33,7 @@ const CartItem = ({
   const removeProductFromCartMutation = useRemoveProductFromCart(id);
   const decreaseCartProductQuantityMutation = useDecreaseCartProduct(id);
   const increaseCartProductQuantityMutation =
-    useIncreaseCartProduct(productVariantId, size);
+    useIncreaseCartProduct(productVariantId, size ?? "");
   const handleDeleteClick = () => {
     removeProductFromCartMutation.mutate(undefined, {
       onSuccess: () => {
@@ -74,7 +74,7 @@ const CartItem = ({
         <div className="flex flex-col min-h-0 min-w-0 flex-1 h-full w-full justify-between">
           <p className="w-full truncate text-sm font-semibold pr-6">{productName}</p>
           <p className="w-full truncate text-muted-foreground text-xs font-medium">
-            {productVariantName} - {size}
+            {productVariantName} - {size ?? "Tamanho não registrado"}
           </p>
 
           <div className="flex items-center justify-between w-full mt-4">
@@ -94,6 +94,7 @@ const CartItem = ({
                 className="h-4 w-4"
                 variant="ghost"
                 onClick={handleIncreaseQuantityClick}
+                disabled={!size || increaseCartProductQuantityMutation.isPending}
               >
                 <PlusIcon />
               </Button>

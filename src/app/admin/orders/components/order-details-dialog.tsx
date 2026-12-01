@@ -58,6 +58,7 @@ interface OrderDetailsDialogProps {
       id: string;
       quantity: number;
       priceInCents: number;
+      size: string | null;
       productVariant: {
         id: string;
         name: string;
@@ -240,7 +241,8 @@ export function OrderDetailsDialog({
                           {item.productVariant.product.name}
                         </h4>
                         <p className="text-xs text-muted-foreground truncate">
-                          Tamanho/Cor: {item.productVariant.name}
+                          Variante: {item.productVariant.name} • Tamanho:{" "}
+                          {item.size ?? "Tamanho não registrado"}
                         </p>
                         <p className="text-xs text-muted-foreground mt-0.5">
                           Qtd: {item.quantity} × {formatCentsToBRL(item.priceInCents)}

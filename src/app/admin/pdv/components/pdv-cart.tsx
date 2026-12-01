@@ -100,7 +100,7 @@ const PdvCart = ({ selectedCustomer }: PdvCartProps) => {
                       productName: item.productVariant.product.name,
                       variantName: item.productVariant.name,
                       variantColor: item.productVariant.color,
-                      size: item.productVariant.sizeInStock[0]?.size ?? "",
+                      size: item.size,
                       imageUrl: item.productVariant.imageUrl[0] ?? "",
                       priceInCents:
                         item.productVariant.discountPriceInCents ??

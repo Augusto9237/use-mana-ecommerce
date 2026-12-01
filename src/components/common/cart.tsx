@@ -48,7 +48,7 @@ export const Cart = () => {
                     key={item.id}
                     id={item.id}
                     productVariantId={item.productVariant.id}
-                    size={item.productVariant.sizeInStock[0]?.size ?? ""}
+                    size={item.size}
                     productName={item.productVariant.product.name}
                     productVariantName={item.productVariant.name}
                     productVariantImageUrl={item.productVariant.imageUrl[0]}

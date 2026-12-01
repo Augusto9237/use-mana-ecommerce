@@ -90,10 +90,10 @@ const ConfirmationPage = async ({ searchParams }: ConfirmationPageProps) => {
           shippingFeeInCents={delivery}
           totalInCents={totalInCents}
           products={cart.items.map((item) => ({
-            id: item.productVariant.id,
+            id: item.id,
             name: item.productVariant.product.name,
             variantName: item.productVariant.name,
-            size: item.productVariant.sizeInStock[0].size,
+            size: item.size ?? "Tamanho não registrado",
             quantity: item.quantity,
             priceInCents: item.productVariant.discountPriceInCents ?? item.productVariant.priceInCents,
             imageUrl: Array.isArray(item.productVariant.imageUrl)

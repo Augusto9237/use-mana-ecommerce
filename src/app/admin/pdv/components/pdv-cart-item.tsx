@@ -15,7 +15,7 @@ export interface PdvCartItemData {
   productName: string;
   variantName: string;
   variantColor: string;
-  size: string;
+  size: string | null;
   imageUrl: string;
   priceInCents: number;
   quantity: number;
@@ -31,7 +31,7 @@ const PdvCartItem = ({ item, userId }: PdvCartItemProps) => {
   const decreaseMutation = useDecreaseCartProduct(item.id, userId);
   const increaseMutation = useIncreaseCartProduct(
     item.productVariantId,
-    item.size,
+    item.size ?? "",
     userId,
   );
   const removeMutation = useRemoveProductFromCart(item.id, userId);
@@ -70,7 +70,8 @@ const PdvCartItem = ({ item, userId }: PdvCartItemProps) => {
         <div className="flex flex-col gap-1 overflow-hidden h-full">
           <p className="text-sm font-semibold text-nowrap truncate">{item.productName}</p>
           <p className="text-muted-foreground text-xs font-medium">
-            {item.variantColor} • Tam. {item.size}
+            {item.variantColor} • Tam.{" "}
+            {item.size ?? "Tamanho não registrado"}
           </p>
           <div className="flex w-[100px] items-center justify-between rounded-lg border p-1">
             <Button
@@ -86,7 +87,7 @@ const PdvCartItem = ({ item, userId }: PdvCartItemProps) => {
               className="h-4 w-4"
               variant="ghost"
               onClick={handleIncrease}
-              disabled={increaseMutation.isPending}
+              disabled={!item.size || increaseMutation.isPending}
             >
               <PlusIcon />
             </Button>

@@ -77,7 +77,7 @@ export default async function PdvConfirmationPage(
       name: item.productVariant.product.name,
       variantName: item.productVariant.name,
       color: item.productVariant.color,
-      size: item.productVariant.sizeInStock[0]?.size ?? "Único",
+      size: item.size ?? "Tamanho não registrado",
       quantity: item.quantity,
       priceInCents:
         item.productVariant.discountPriceInCents ??

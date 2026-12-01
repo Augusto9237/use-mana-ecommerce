@@ -50,8 +50,8 @@ const MyOrdersPage = async () => {
                 : item.productVariant.imageUrl,
               productName: item.productVariant.product.name,
               productVariantName: item.productVariant.name,
-              size: item.productVariant.sizeInStock[0].size,
-              priceInCents: item.productVariant.priceInCents,
+              size: item.size ?? "Tamanho não registrado",
+              priceInCents: item.priceInCents,
               quantity: item.quantity,
             })),
           }))}

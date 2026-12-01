@@ -1,0 +1,1 @@
+ALTER TABLE "cart" ADD COLUMN "shipping_fee_in_cents" integer;

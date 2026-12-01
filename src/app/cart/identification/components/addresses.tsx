@@ -27,7 +27,6 @@ import { Separator } from "@/components/ui/separator";
 import DeliverySummary from "./delivery-summary";
 import Link from "next/link";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { lookupZipcode } from "@/lib/lookup-zipcode";
 import { MapPin } from "lucide-react";
 
 const formSchema = z.object({
@@ -74,17 +73,13 @@ const Addresses = ({
     if (!selectedAddress || selectedAddress === "add_new") return;
 
     try {
-      await updateCartShippingAddressMutation.mutateAsync({
+      setShippingFeeInCents(0);
+      setCarrier("");
+
+      const shipping = await updateCartShippingAddressMutation.mutateAsync({
         shippingAddressId: selectedAddress,
       });
 
-      const address = addresses?.find((address) => address.id === selectedAddress);
-
-      if (!address) {
-        throw new Error("Endereço selecionado não encontrado.");
-      }
-
-      const shipping = await lookupZipcode(address.zipCode);
       setShippingFeeInCents(shipping.valorFrete);
       setCarrier(shipping.transportadora);
       setDeliveryType("delivery");

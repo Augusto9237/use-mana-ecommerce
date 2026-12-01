@@ -10,7 +10,6 @@ import { auth } from "@/lib/auth";
 import CartSummary from "../components/cart-summary";
 import { formatAddress } from "../helpers/address";
 import FinishOrderButton from "./components/finish-order-button";
-import { lookupZipcode } from "@/lib/lookup-zipcode";
 import { MapPin } from "lucide-react";
 import { ButtonBack } from "@/components/ui/button-back";
 import { Button } from "@/components/ui/button";
@@ -21,9 +20,10 @@ interface ConfirmationPageProps {
 
 const ConfirmationPage = async ({ searchParams }: ConfirmationPageProps) => {
   const params = await searchParams;
-  const deliveryType = Array.isArray(params.deliveryType)
+  const requestedDeliveryType = Array.isArray(params.deliveryType)
     ? params.deliveryType[0]
     : params.deliveryType;
+  const deliveryType = requestedDeliveryType === "pickup" ? "pickup" : "delivery";
   const isPickup = deliveryType === "pickup";
   const session = await auth.api.getSession({
     headers: await headers(),
@@ -58,10 +58,14 @@ const ConfirmationPage = async ({ searchParams }: ConfirmationPageProps) => {
     redirect("/cart/identification");
   }
 
-  const delivery = isPickup
-    ? 0
-    : (await lookupZipcode(cart.shippingAddress.zipCode)).valorFrete
-  const totalInCents = delivery + cartTotalInCents
+  let delivery = 0;
+  if (!isPickup) {
+    if (cart.shippingFeeInCents === null) {
+      redirect("/cart/identification");
+    }
+    delivery = cart.shippingFeeInCents;
+  }
+  const totalInCents = delivery + cartTotalInCents;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -107,9 +111,7 @@ const ConfirmationPage = async ({ searchParams }: ConfirmationPageProps) => {
               Cancelar
             </Button>
           </ButtonBack>
-          <FinishOrderButton
-            shippingFeeInCents={delivery}
-          />
+          <FinishOrderButton deliveryType={deliveryType} />
 
         </div>
       </div>

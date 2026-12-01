@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button";
 import { useFinishOrder } from "@/hooks/mutations/use-finish-order";
 
 interface FinishOrderButtonProps {
-  shippingFeeInCents?: number;
+  deliveryType: "delivery" | "pickup";
   disabled?: boolean;
 }
 
 const FinishOrderButton = ({
-  shippingFeeInCents,
+  deliveryType,
   disabled,
 }: FinishOrderButtonProps) => {
   const finishOrderMutation = useFinishOrder();
@@ -20,7 +20,7 @@ const FinishOrderButton = ({
   const handleFinishOrder = async () => {
     try {
       const { orderId } = await finishOrderMutation.mutateAsync({
-        shippingFeeInCents,
+        deliveryType,
       });
 
       const response = await fetch("/api/mercadopago/checkout", {

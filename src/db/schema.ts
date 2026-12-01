@@ -213,6 +213,7 @@ export const cartTable = pgTable("cart", {
     () => shippingAddressTable.id,
     { onDelete: "set null" },
   ),
+  shippingFeeInCents: integer("shipping_fee_in_cents"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

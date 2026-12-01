@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import { db } from "@/db";
 import { cartTable } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { lookupZipcode } from "@/lib/lookup-zipcode";
 
 import {
   UpdateCartShippingAddressSchema,
@@ -45,12 +46,15 @@ export const updateCartShippingAddress = async (
     throw new Error("Cart not found");
   }
 
+  const shipping = await lookupZipcode(shippingAddress.zipCode);
+
   await db
     .update(cartTable)
     .set({
       shippingAddressId: data.shippingAddressId,
+      shippingFeeInCents: shipping.valorFrete,
     })
     .where(eq(cartTable.id, cart.id));
 
-  return { success: true };
+  return { success: true, ...shipping };
 };

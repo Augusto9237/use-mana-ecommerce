@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const finishOrderSchema = z.object({
-  shippingFeeInCents: z.number().int().nonnegative().optional(),
+  deliveryType: z.enum(["delivery", "pickup"]).default("delivery"),
 });
 
 export type FinishOrderSchema = z.infer<typeof finishOrderSchema>;

@@ -18,7 +18,7 @@ export const finishOrder = async (data?: FinishOrderSchema) => {
     throw new Error("Unauthorized");
   }
 
-  const { shippingFeeInCents } = finishOrderSchema.parse(data || {});
+  const { deliveryType } = finishOrderSchema.parse(data || {});
 
   const cart = await db.query.cartTable.findFirst({
     where: eq(cartTable.userId, session.user.id),
@@ -58,7 +58,13 @@ export const finishOrder = async (data?: FinishOrderSchema) => {
     (acc, item) => acc + (item.productVariant.discountPriceInCents ?? item.productVariant.priceInCents) * item.quantity,
     0,
   );
-  const shippingFee = shippingFeeInCents || 0;
+  const shippingFee =
+    deliveryType === "pickup" ? 0 : cart.shippingFeeInCents;
+  if (shippingFee === null) {
+    throw new Error(
+      "Frete não calculado. Selecione o endereço e calcule o frete novamente.",
+    );
+  }
   const totalPriceInCents = itemsTotal + shippingFee;
 
   let orderId: string | undefined;

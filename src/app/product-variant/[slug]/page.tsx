@@ -12,7 +12,6 @@ import { formatCentsToBRL } from "@/helpers/money";
 import ProductBarcode from "../../admin/products/components/product-barcode";
 import ProductActions from "./components/product-actions";
 import VariantSelector from "./components/variant-selector";
-import { SizeSelector } from "./components/size-selector.";
 import CarouselProducts from "./components/carousel-products";
 
 interface ProductVariantPageProps {

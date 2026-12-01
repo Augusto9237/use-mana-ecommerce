@@ -161,7 +161,7 @@ export default async function AdminVariantsPage({
               <TableRow>
                 <TableHead className="w-24">Imagem</TableHead>
                 <TableHead className="min-w-36">Slug</TableHead>
-                 <TableHead className="min-w-36">Cod. Barras</TableHead>
+                <TableHead className="min-w-36">Cod. Barras</TableHead>
                 <TableHead className="min-w-28">Cor</TableHead>
                 <TableHead className="min-w-36">Tamanho</TableHead>
                 <TableHead className="w-32 text-right">Custo</TableHead>
@@ -169,7 +169,7 @@ export default async function AdminVariantsPage({
                 <TableHead className="w-36 text-right">Preço promocional</TableHead>
                 <TableHead className="w-24 text-right">Estoque</TableHead>
                 <TableHead className="w-32">Criada em</TableHead>
-                <TableHead className="w-20 text-right">Ações</TableHead>
+                <TableHead className="w-[72px] text-right pr-4">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -177,9 +177,9 @@ export default async function AdminVariantsPage({
                 variants.map((variant) => {
                   const stock = Array.isArray(variant.sizeInStock)
                     ? variant.sizeInStock.reduce(
-                        (total, size) => total + size.stock,
-                        0
-                      )
+                      (total, size) => total + size.stock,
+                      0
+                    )
                     : 0;
 
                   return (
@@ -217,7 +217,7 @@ export default async function AdminVariantsPage({
                       <TableCell className="text-sm text-muted-foreground">
                         {new Date(variant.createdAt).toLocaleDateString("pt-BR")}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="justify-end items-end text-right pr-4 flex w-[72px]">
                         <VariantActionsDropdown productName={product.name} variant={variant} />
                       </TableCell>
                     </TableRow>

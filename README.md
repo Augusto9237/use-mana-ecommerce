@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/logo-lg.png" alt="RD Fitness Logo" width="200" />
+  <img src="public/logo-lg.png" alt="Use Mana Logo" width="200" />
 </p>
 
 <h1 align="center">Use Mana</h1>
@@ -23,6 +23,7 @@
 
 - [Sobre o Projeto](#-sobre-o-projeto)
 - [Funcionalidades](#-funcionalidades)
+- [Códigos de barras das variantes](#-códigos-de-barras-das-variantes)
 - [Tecnologias](#-tecnologias)
 - [Arquitetura](#-arquitetura)
 - [Estrutura do Projeto](#-estrutura-do-projeto)
@@ -39,7 +40,7 @@
 
 ## 🎯 Sobre o Projeto
 
-**RD Fitness** é uma plataforma de e-commerce moderna e completa, desenvolvida especificamente para o segmento de **moda fitness**. A aplicação oferece uma experiência de compra premium com design dark mode, sistema de variantes de produtos (cores, tamanhos, estoque), carrinho de compras inteligente, checkout com múltiplos gateways de pagamento e frete tabelado por CEP.
+**Use Mana** é uma plataforma de e-commerce moderna e completa, desenvolvida especificamente para o segmento de **moda fitness**. A aplicação oferece uma experiência de compra premium com design dark mode, sistema de variantes de produtos (cores, tamanhos, estoque), carrinho de compras inteligente, checkout com múltiplos gateways de pagamento e frete tabelado por CEP.
 
 ### Diferenciais
 
@@ -50,6 +51,7 @@
 - 🧾 **Ponto de Venda (PDV)** para registrar vendas presenciais pelo painel administrativo
 - 📍 **Consulta de cidade pelo CEP** no checkout, com frete tabelado por localidade no Pará
 - 📦 **Painel admin completo** com dashboard de métricas, gestão de pedidos, produtos, categorias, promoções e clientes
+- 🏷️ **Códigos de barras por variante** com geração automática, regeneração, visualização e impressão de etiquetas
 - 🔐 **Autenticação robusta** com Better Auth (e-mail/senha + Google OAuth)
 - ☁️ **Upload de imagens** para Cloudflare R2 via Better Upload
 - 📱 **Design responsivo** mobile-first com tema dark premium
@@ -81,6 +83,7 @@
 |---|---|
 | **Dashboard** | Visão geral com total de produtos, pedidos, receita e clientes |
 | **Gestão de Produtos** | CRUD completo de produtos com variantes (cor, tamanho, preço, custo, estoque) |
+| **Código de Barras das Variantes** | Geração automática exclusiva, regeneração, visualização e impressão de etiquetas |
 | **Gestão de Categorias** | Criar, editar e excluir categorias com imagem |
 | **Gestão de Pedidos** | Visualizar todos os pedidos, detalhes e atualizar status |
 | **Gestão de Promoções** | Criar e gerenciar banners promocionais (ativar/desativar) |
@@ -104,6 +107,17 @@ CEPs inválidos, não encontrados ou fora do Pará não são aceitos para esse c
 ### Ponto de Venda (PDV)
 
 O PDV fica no painel administrativo, em `/admin/pdv`. O fluxo permite selecionar um cliente, buscar e adicionar produtos ao carrinho, escolher entre **retirada no balcão** (frete grátis) e **entrega no endereço** (frete tabelado), registrar a forma de pagamento e finalizar a venda. Ao concluir, o sistema registra o pedido, atualiza o estoque, limpa o carrinho e oferece a prévia ou impressão do comprovante.
+
+### Códigos de barras das variantes
+
+Cada variante de produto possui um código de barras exclusivo. Ao criar uma variante, o sistema gera automaticamente um código no padrão `M` seguido de caracteres aleatórios seguros. Na edição, o código existente é preservado e pode ser regenerado pelo botão ao lado do campo.
+
+- Geração automática e regeneração manual no formulário de variantes
+- Validação de duplicidade no servidor e índice único no banco de dados
+- Renderização automática em **EAN-13** quando o valor atende ao formato ou em **Code 128** nos demais casos
+- Visualização por meio da ação **Cod. Barras** no painel administrativo e na página da variante
+- Impressão de etiquetas com nome da variante e quantidade configurável de 1 a 100 cópias
+- Impressão limpa, isolada do restante da interface por meio de estilos específicos para o modo de impressão
 
 ---
 
@@ -161,6 +175,7 @@ O PDV fica no painel administrativo, em `/admin/pdv`. O fluxo permite selecionar
 | [Lucide React](https://lucide.dev) | Biblioteca de ícones |
 | [Embla Carousel](https://embla-carousel.com) | Carrossel de imagens com auto-scroll |
 | [Sonner](https://sonner.emilkowal.dev) | Notificações toast |
+| [bwip-js](https://bwip-js.metafloor.com/) | Geração de códigos de barras EAN-13 e Code 128 |
 
 ### Formulários & Validação
 
@@ -240,7 +255,7 @@ O PDV fica no painel administrativo, em `/admin/pdv`. O fluxo permite selecionar
 ## 📁 Estrutura do Projeto
 
 ```
-rd-fitness/
+use-mana-ecommerce/
 ├── drizzle/                    # Migrações do banco de dados
 ├── public/                     # Assets estáticos (logos, banners)
 ├── src/
@@ -300,6 +315,7 @@ rd-fitness/
 │   │   ├── schema.ts              # Schema completo do banco
 │   │   └── seed.ts                # Seed com dados iniciais
 │   ├── helpers/
+│   │   ├── barcode.ts             # Geração segura de códigos de barras
 │   │   └── money.ts               # Formatação de valores (BRL)
 │   ├── hooks/
 │   │   ├── queries/               # React Query hooks (GET)
@@ -340,8 +356,8 @@ rd-fitness/
 ### 1. Clone o repositório
 
 ```bash
-git clone https://github.com/Augusto9237/rd-fitness.git
-cd rd-fitness
+git clone https://github.com/Augusto9237/use-mana-ecommerce.git
+cd use-mana-ecommerce
 ```
 
 ### 2. Instale as dependências
@@ -384,7 +400,7 @@ Crie um arquivo `.env` na raiz com as seguintes variáveis:
 
 ```env
 # ─── Banco de Dados ───────────────────────────────────
-DATABASE_URL=postgresql://user:password@host:5432/rd_fitness
+DATABASE_URL=postgresql://user:password@host:5432/use_mana
 
 # ─── Better Auth ──────────────────────────────────────
 BETTER_AUTH_SECRET=sua-chave-secreta
@@ -444,6 +460,7 @@ erDiagram
         int price_in_cents
         int discount_price_in_cents
         text[] image_url
+        text barcode UK
     }
 
     ORDER {
@@ -465,7 +482,7 @@ erDiagram
 | `verification` | Tokens de verificação |
 | `category` | Categorias de produto |
 | `product` | Produtos do catálogo |
-| `product_variant` | Variantes (cor, tamanho, estoque, preço, imagens) |
+| `product_variant` | Variantes (cor, tamanho, estoque, preço, imagens e código de barras único) |
 | `cart` | Carrinho vinculado ao usuário |
 | `cart_item` | Itens do carrinho |
 | `shipping_address` | Endereços de entrega |
@@ -545,6 +562,13 @@ UPDATE "user" SET role = 'admin' WHERE email = 'seu-email@example.com';
 - Interface drag-and-drop no painel admin
 - Suporte a múltiplas imagens por variante de produto
 
+### Códigos de barras
+
+- Geração criptograficamente aleatória no navegador para novas variantes
+- Conversão para EAN-13 ou Code 128 pelo `bwip-js`
+- Código único por variante, com validação no formulário e no servidor
+- Pré-visualização e impressão de 1 a 100 etiquetas por vez
+
 ---
 
 ## 📜 Scripts Disponíveis
@@ -582,7 +606,7 @@ O projeto é compatível com qualquer plataforma que suporte Next.js 16:
 
 ## 📄 Licença
 
-Este projeto é privado e de uso exclusivo da **RD Fitness**.
+Este projeto é privado e de uso exclusivo da **Use Mana**.
 
 ---
 

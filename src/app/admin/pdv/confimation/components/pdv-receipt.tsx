@@ -205,7 +205,7 @@ export const PdvReceipt = forwardRef<HTMLDivElement, PdvReceiptProps>(
           </p>
           <p>Volte sempre à Use Mana</p>
           <p className="text-[9px] text-zinc-400 pt-1">
-            Emitido via Sistema PDV RD Fitness
+            Emitido via Sistema PDV Use Mana
           </p>
         </div>
       </div>

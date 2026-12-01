@@ -45,7 +45,7 @@ export const Header = () => {
           <Link href="/" className="h-10 max-w-36 overflow-hidden flex">
             <Image
               src="/logo-lg.png"
-              alt="RD Fitness Logo"
+              alt="Use Mana Logo"
               width={120}
               height={80}
               className="object-cover"

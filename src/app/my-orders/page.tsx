@@ -42,6 +42,7 @@ const MyOrdersPage = async () => {
             shippingFeeInCents: order.shippingFeeInCents,
             status: order.status,
             createdAt: order.createdAt,
+            quantity: order.items.reduce((total, item) => total + item.quantity, 0),
             items: order.items.map((item) => ({
               id: item.id,
               imageUrl: Array.isArray(item.productVariant.imageUrl)
@@ -49,6 +50,7 @@ const MyOrdersPage = async () => {
                 : item.productVariant.imageUrl,
               productName: item.productVariant.product.name,
               productVariantName: item.productVariant.name,
+              size: item.productVariant.sizeInStock[0].size,
               priceInCents: item.productVariant.priceInCents,
               quantity: item.quantity,
             })),

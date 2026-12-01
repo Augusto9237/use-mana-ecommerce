@@ -28,6 +28,7 @@ interface OrdersProps {
       productName: string;
       productVariantName: string;
       priceInCents: number;
+      size:string;
       quantity: number;
     }>;
   }>;
@@ -80,7 +81,7 @@ const Orders = ({ orders }: OrdersProps) => {
                               {product.productName}
                             </p>
                             <p className="text-muted-foreground text-xs font-medium">
-                              {product.productVariantName} x {product.quantity}
+                              {product.productVariantName} x {product.quantity} - {product.size}
                             </p>
                           </div>
                         </div>

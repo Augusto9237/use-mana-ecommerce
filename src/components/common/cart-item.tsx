@@ -74,7 +74,7 @@ const CartItem = ({
         <div className="flex flex-col min-h-0 min-w-0 flex-1 h-full w-full justify-between">
           <p className="w-full truncate text-sm font-semibold pr-6">{productName}</p>
           <p className="w-full truncate text-muted-foreground text-xs font-medium">
-            {productVariantName}
+            {productVariantName} - {size}
           </p>
 
           <div className="flex items-center justify-between w-full mt-4">

@@ -68,7 +68,7 @@ function buildBackUrls(baseUrl: string) {
   return {
     success: `${baseUrl}/api/mercadopago/return/success`,
     failure: `${baseUrl}/api/mercadopago/return/failure`,
-    pending: `${baseUrl}/api/mercadopago/return/pending`,
+    pending: `${baseUrl}/checkout/pending`,
   } as const;
 }
 
@@ -112,7 +112,6 @@ function buildPreferencePayload(
       email: sessionUser.email ?? undefined,
       name: sessionUser.name ?? undefined,
     },
-    type: "pix",
     back_urls: buildBackUrls(baseUrl),
     currency_id: process.env.MERCADOPAGO_CURRENCY || DEFAULT_CURRENCY,
     ...(notificationUrl ? { notification_url: notificationUrl } : {}),

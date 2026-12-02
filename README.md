@@ -411,9 +411,13 @@ GOOGLE_CLIENT_ID=seu-google-client-id
 GOOGLE_CLIENT_SECRET=seu-google-client-secret
 
 # ─── Mercado Pago ─────────────────────────────────────
-MERCADOPAGO_ACCESS_TOKEN=seu-access-token
+MERCADOPAGO_ACCESS_TOKEN=seu-access-token-de-teste
 # sandbox (local/dev) ou production (deploy)
-MERCADOPAGO_ENVIRONMENT=production
+MERCADOPAGO_ENVIRONMENT=sandbox
+MERCADOPAGO_WEBHOOK_SECRET=segredo-da-assinatura-do-webhook
+# Opcional: use uma URL HTTPS pública (necessária para notificações fora do localhost)
+MERCADOPAGO_NOTIFICATION_URL=https://sua-loja.example/api/mercadopago/webhook
+MERCADOPAGO_CURRENCY=BRL
 
 # ─── Stripe ───────────────────────────────────────────
 STRIPE_SECRET_KEY=sk_test_xxx
@@ -538,10 +542,21 @@ UPDATE "user" SET role = 'admin' WHERE email = 'seu-email@example.com';
 
 ### Mercado Pago
 
-- **Preferences API** para criar sessões de pagamento
-- **Webhooks** para receber notificações de pagamento em `/api/mercadopago`
-- Suporte a PIX, cartão de crédito e boleto
-- Cancelamento e reembolso automatizados
+- **Recomendação: Checkout Pro.** É a solução ideal para esta loja: a API de Preferências cria o checkout hospedado pelo Mercado Pago, reduzindo o escopo de tratamento de dados de cartão pela aplicação e permitindo oferecer os meios habilitados para a conta (como Pix e cartões).
+- O checkout é iniciado em `POST /api/mercadopago/checkout`; o pedido é criado no servidor com os preços do banco de dados e seu UUID é enviado como `external_reference`.
+- O webhook `POST /api/mercadopago/webhook` valida a assinatura, consulta o pagamento diretamente no Mercado Pago e só então confirma o pedido e baixa o estoque. O retorno do navegador não confirma pagamento.
+- Pagamentos pendentes continuam como pendentes; pedidos só viram pagos após confirmação do webhook.
+- Cancelamento e reembolso automatizados.
+
+#### Configuração e teste
+
+1. No [painel de desenvolvedores](https://www.mercadopago.com.br/developers/panel), crie uma aplicação para **pagamentos online**, escolha **Checkout Pro** e obtenha as credenciais de teste. A integração existente foi feita para loja própria, não para uma plataforma de e-commerce de terceiros.
+2. No `.env` local, use o Access Token de teste e `MERCADOPAGO_ENVIRONMENT=sandbox`. Para testar a compra, use contas de teste de vendedor e comprador do Mercado Pago; não use credenciais reais em testes.
+3. Configure o tópico **Pagamentos (`payment`)** em Webhooks para `https://SEU-DOMINIO/api/mercadopago/webhook` e copie a chave secreta de assinatura para `MERCADOPAGO_WEBHOOK_SECRET`. Em desenvolvimento local, exponha o servidor com um túnel HTTPS e use a URL pública correspondente em `MERCADOPAGO_NOTIFICATION_URL`.
+4. Faça uma compra de teste e confira se um pagamento aprovado atualiza o pedido para `paid` e baixa o estoque; pagamentos pendentes ou recusados não devem confirmar o pedido. O webhook precisa estar acessível publicamente via HTTPS.
+5. Ao publicar, configure o Access Token de produção, `MERCADOPAGO_ENVIRONMENT=production`, `NEXT_PUBLIC_URL` com o domínio HTTPS da loja e o webhook de produção. Guarde Access Token e segredo apenas em variáveis de ambiente do servidor; nunca os exponha no frontend ou no Git.
+
+Referências oficiais: [Checkout Pro — criar preferência](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/create-payment-preference), [meios de pagamento](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/additional-settings/payment-methods) e [notificações](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/payment-notifications).
 
 ### Stripe
 

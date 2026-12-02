@@ -8,13 +8,9 @@
 			],
 			"type": "stdio"
 		},
-		"mcp-mp": {
-			"url": "https://mcp.mercadopago.com/mcp",
-			"type": "http"
-		},
-		"my-mcp-server-mp": {
-			"url": "\"https://mcp.mercadopago.com/mcp\"",
-			"type": "http"
+		"mercadopago-mcp-server": {
+			"type": "http",
+			"url": "https://mcp.mercadopago.com/mcp"
 		}
 	},
 	"inputs": []

@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 export async function GET(req: NextRequest) {
   const session = await auth.api.getSession({
@@ -13,8 +14,14 @@ export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const externalReference = url.searchParams.get("external_reference");
 
-  if (!externalReference || !session?.user?.id) {
-    return NextResponse.redirect(new URL(`${process.env.HOST_URL ?? "/"}/checkout/failure`));
+  if (
+    !externalReference ||
+    !z.uuid().safeParse(externalReference).success ||
+    !session?.user?.id
+  ) {
+    return NextResponse.redirect(
+      new URL("/checkout/failure", req.nextUrl.origin),
+    );
   }
 
   const order = await db.query.orderTable.findFirst({
@@ -26,9 +33,14 @@ export async function GET(req: NextRequest) {
     },
   });
 
-  if (!order || order.userId !== session.user.id || order.status !== "paid") {
-    return NextResponse.redirect(new URL(`${process.env.HOST_URL ?? "/"}/checkout/failure`));
+  if (!order || order.userId !== session.user.id) {
+    return NextResponse.redirect(
+      new URL("/checkout/failure", req.nextUrl.origin),
+    );
   }
 
-  return NextResponse.redirect(new URL(`${process.env.HOST_URL ?? "/"}/checkout/success`));
+  const destination =
+    order.status === "paid" ? "/checkout/success" : "/checkout/pending";
+
+  return NextResponse.redirect(new URL(destination, req.nextUrl.origin));
 }

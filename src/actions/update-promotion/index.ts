@@ -25,7 +25,7 @@ export const updatePromotion = async (data: UpdatePromotionSchema) => {
     .where(eq(promotionTable.id, data.id))
     .returning();
 
-  revalidatePath("/admin/promotions");
+  revalidatePath("/admin/banners");
 
   return updatedPromotion;
 };

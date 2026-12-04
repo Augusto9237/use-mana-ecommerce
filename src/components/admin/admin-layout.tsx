@@ -44,7 +44,7 @@ const pageLabels: Record<string, string> = {
   "/admin/products": "Produtos",
   "/admin/categories": "Categorias",
   "/admin/customers": "Clientes",
-  "/admin/promotions": "Promoções",
+  "/admin/banners": "Banners",
   "/admin/settings": "Configurações",
 
 };

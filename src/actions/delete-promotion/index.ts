@@ -15,7 +15,7 @@ export const deletePromotion = async (id: string) => {
     .where(eq(promotionTable.id, id))
     .returning();
 
-  revalidatePath("/admin/promotions");
+  revalidatePath("/admin/banners");
 
   return deletedPromotion;
 };

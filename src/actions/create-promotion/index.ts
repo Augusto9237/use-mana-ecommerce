@@ -23,7 +23,7 @@ export const createPromotion = async (data: CreatePromotionSchema) => {
     })
     .returning();
 
-  revalidatePath("/admin/promotions");
+  revalidatePath("/admin/banners");
 
   return newPromotion;
 };

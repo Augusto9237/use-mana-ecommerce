@@ -98,7 +98,7 @@ export default async function AdminPromotionsPage(props: {
     const params = new URLSearchParams();
     if (search) params.set("search", search);
     params.set("page", page.toString());
-    return `/admin/promotions?${params.toString()}`;
+    return `/admin/banners?${params.toString()}`;
   };
 
   return (

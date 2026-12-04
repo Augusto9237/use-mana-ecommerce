@@ -1,16 +1,12 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 
 import { db } from "@/db";
-import {
-  cartItemTable,
-  cartTable,
-  orderItemTable,
-  orderTable,
-} from "@/db/schema";
+import { cartItemTable, cartTable } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { getReservedQuantity } from "@/lib/pending-order-policy";
 
 import { AddProductToCartSchema, addProductToCartSchema } from "./schema";
 
@@ -39,22 +35,10 @@ const addProductToUserCart = async (
     const [newCart] = await db.insert(cartTable).values({ userId }).returning();
     cartId = newCart.id;
   }
-  const pendingOrderItems = await db
-    .select({ quantity: orderItemTable.quantity })
-    .from(orderItemTable)
-    .innerJoin(orderTable, eq(orderItemTable.orderId, orderTable.id))
-    .where(
-      and(
-        eq(orderItemTable.productVariantId, data.productVariantId),
-        eq(orderItemTable.size, data.size),
-        eq(orderTable.status, "pending"),
-      ),
-    );
-
-  const pendingQuantity = pendingOrderItems.reduce(
-    (sum, item) => sum + item.quantity,
-    0,
-  );
+  const pendingQuantity = await getReservedQuantity(db, {
+    productVariantId: data.productVariantId,
+    size: data.size,
+  });
   const availableStock = sizeInStock.stock - pendingQuantity;
 
   const cartItem = await db.query.cartItemTable.findFirst({

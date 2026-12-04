@@ -12,8 +12,8 @@ import { orderItemTable, orderTable } from "@/db/schema";
  * e confirma pagamentos cujo webhook se perdeu.
  */
 
-const DEFAULT_TTL_MINUTES = 10;
-const MIN_TTL_MINUTES = 5;
+const DEFAULT_TTL_MINUTES = 15;
+const MIN_TTL_MINUTES = 15;
 
 export function parsePendingOrderTtlMinutes(raw: string | undefined): number {
   const parsed = Number(raw);
@@ -22,7 +22,9 @@ export function parsePendingOrderTtlMinutes(raw: string | undefined): number {
 }
 
 export function getPendingOrderTtlSeconds(): number {
-  return parsePendingOrderTtlMinutes(process.env.PENDING_ORDER_TTL_MINUTES) * 60;
+  return (
+    parsePendingOrderTtlMinutes(process.env.PENDING_ORDER_TTL_MINUTES) * 60
+  );
 }
 
 /**

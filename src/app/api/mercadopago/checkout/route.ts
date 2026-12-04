@@ -8,6 +8,10 @@ import { db } from "@/db";
 import { orderTable } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { preference } from "@/lib/mercadopago";
+import {
+  getOrderPayability,
+  getPendingOrderExpiresAt,
+} from "@/lib/pending-order-policy";
 
 // ─── Schemas ───────────────────────────────────────────────────────────────
 const checkoutSchema = z.object({
@@ -102,6 +106,7 @@ function buildPreferencePayload(
   items: MercadoPagoItem[],
   orderId: string,
   sessionUser: { email?: string | null; name?: string | null },
+  expiresAt: Date,
 ) {
   const baseUrl = getBaseUrl();
   const notificationUrl = process.env.MERCADOPAGO_NOTIFICATION_URL;
@@ -117,6 +122,9 @@ function buildPreferencePayload(
     ...(notificationUrl ? { notification_url: notificationUrl } : {}),
     external_reference: orderId,
     auto_return: AUTO_RETURN,
+    expires: true,
+    expiration_date_from: new Date().toISOString(),
+    expiration_date_to: expiresAt.toISOString(),
   };
 }
 
@@ -156,15 +164,29 @@ async function createCheckoutSession(orderId: string, userId: string) {
     throw new CheckoutError("Forbidden", 403);
   }
 
+  const payability = getOrderPayability(order);
+  if (payability === "not_pending") {
+    throw new CheckoutError("Order is no longer pending", 409);
+  }
+  if (payability === "expired") {
+    throw new CheckoutError("Order payment window has expired", 410);
+  }
+
   if (!order.items?.length) {
     throw new CheckoutError("Order has no items", 400);
   }
 
   const items = buildOrderItems(order);
-  const payload = buildPreferencePayload(items, orderId, {
-    email: order.user?.email,
-    name: order.user?.name,
-  });
+  const expiresAt = getPendingOrderExpiresAt(order.createdAt);
+  const payload = buildPreferencePayload(
+    items,
+    orderId,
+    {
+      email: order.user?.email,
+      name: order.user?.name,
+    },
+    expiresAt,
+  );
 
   const isProduction = process.env.NODE_ENV === "production";
   const configuredEnvironment =

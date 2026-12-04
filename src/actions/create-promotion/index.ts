@@ -1,31 +1,16 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { db } from "@/db";
 import { promotionTable } from "@/db/schema";
-import { auth } from "@/lib/auth";
+import { requireAdmin } from "@/lib/admin-require";
 
 import { CreatePromotionSchema, createPromotionSchema } from "./schema";
 
-type UserWithRole = { role?: string };
-
 export const createPromotion = async (data: CreatePromotionSchema) => {
+  await requireAdmin();
   createPromotionSchema.parse(data);
-
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user) {
-    throw new Error("Usuário não autenticado");
-  }
-
-  const user = session.user as UserWithRole;
-  // if (user.role !== "admin") {
-  //   throw new Error("Acesso negado: apenas administradores podem criar promoções");
-  // }
 
   const [newPromotion] = await db
     .insert(promotionTable)

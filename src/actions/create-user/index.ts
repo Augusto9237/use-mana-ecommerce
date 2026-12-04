@@ -1,7 +1,11 @@
 "use server";
+
+import { headers } from "next/headers";
+
 import { db } from "@/db";
 import { shippingAddressTable } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { requireAdmin } from "@/lib/admin-require";
 import {
   createShippingAddressSchema,
   type CreateShippingAddressSchema,
@@ -22,6 +26,8 @@ export async function createUser({
   role,
   address,
 }: CreateUserParams) {
+  await requireAdmin();
+
   let userCreated = false;
 
   try {
@@ -34,6 +40,7 @@ export async function createUser({
       : undefined;
 
     const newUser = await auth.api.createUser({
+      headers: await headers(),
       body: {
         email,
         password,

@@ -5,8 +5,14 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { db } from "@/db";
-import { cartTable, orderItemTable, orderTable } from "@/db/schema";
+import {
+  cartTable,
+  orderItemTable,
+  orderTable,
+  productVariantTable,
+} from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { getReservedQuantity } from "@/lib/pending-order-policy";
 
 import { finishOrderSchema, FinishOrderSchema } from "./schema";
 
@@ -72,6 +78,60 @@ export const finishOrder = async (data?: FinishOrderSchema) => {
     if (!cart.shippingAddress) {
       throw new Error("Shipping address not found");
     }
+
+    const quantityByVariantAndSize = new Map<string, Map<string, number>>();
+    for (const item of cartItemsWithSize) {
+      const quantityBySize =
+        quantityByVariantAndSize.get(item.productVariant.id) ?? new Map();
+      quantityBySize.set(
+        item.size,
+        (quantityBySize.get(item.size) ?? 0) + item.quantity,
+      );
+      quantityByVariantAndSize.set(item.productVariant.id, quantityBySize);
+    }
+
+    const variantsToCheck = [...quantityByVariantAndSize.entries()].sort(
+      ([variantIdA], [variantIdB]) => variantIdA.localeCompare(variantIdB),
+    );
+
+    for (const [variantId, quantityBySize] of variantsToCheck) {
+      const [variant] = await tx
+        .select({ sizeInStock: productVariantTable.sizeInStock })
+        .from(productVariantTable)
+        .where(eq(productVariantTable.id, variantId))
+        .for("update");
+
+      if (!variant) {
+        throw new Error("Uma das variantes do carrinho não existe mais.");
+      }
+
+      for (const [size, quantity] of quantityBySize) {
+        const stockItem = variant.sizeInStock.find(
+          (item) => item.size === size,
+        );
+        if (!stockItem) {
+          throw new Error(
+            "Um dos tamanhos do carrinho não está mais disponível para essa variante.",
+          );
+        }
+
+        const reservedQuantity = await getReservedQuantity(tx, {
+          productVariantId: variantId,
+          size,
+        });
+        const availableQuantity = Math.max(
+          0,
+          stockItem.stock - reservedQuantity,
+        );
+
+        if (quantity > availableQuantity) {
+          throw new Error(
+            `Estoque insuficiente para o tamanho ${size}. Disponível: ${availableQuantity} unidade(s).`,
+          );
+        }
+      }
+    }
+
     const [order] = await tx
       .insert(orderTable)
       .values({

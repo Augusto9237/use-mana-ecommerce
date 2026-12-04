@@ -14,8 +14,13 @@ export async function proxy(request: NextRequest) {
   const session = await auth.api.getSession({
     headers: request.headers
   });
-  
+
   const user = session?.user as UserWithRole;
+  
+  if (!user) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
+
   if (user.role !== "admin") {
     return NextResponse.redirect(new URL("/", request.url));
   }

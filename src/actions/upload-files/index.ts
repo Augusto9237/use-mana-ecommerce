@@ -1,9 +1,8 @@
 "use server";
 
-import { auth } from "@/lib/auth";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { requireAdmin } from "@/lib/admin-require";
 
 /**
  * Tipos permitidos para upload de imagens
@@ -38,11 +37,6 @@ export type UploadResult = {
   key?: string;
 };
 
-
-const session = await auth.api.getSession({
-  headers: await headers(),
-});
-
 /**
  * Server Action: faz upload de uma imagem para o bucket R2
  *
@@ -51,18 +45,11 @@ const session = await auth.api.getSession({
  */
 export async function uploadImage(
   formData: FormData,
-  folder: string = "uploads"
+  folder: string = "uploads",
 ): Promise<UploadResult> {
+  await requireAdmin();
+
   try {
-
-    if (!session?.user) {
-      return { success: false, message: "Usuário não autenticado." };
-    }
-  
-    if (session.user.role !== "admin") {
-      return { success: false, message: "Não autorizado: você não pode fazer upload de imagens." };
-    }
-
     const file = formData.get("file") as File | null;
 
     if (!file || file.size === 0) {
@@ -102,7 +89,7 @@ export async function uploadImage(
         Body: body,
         ContentType: file.type,
         CacheControl: "public, max-age=31536000, immutable",
-      })
+      }),
     );
 
     // Constrói a URL pública

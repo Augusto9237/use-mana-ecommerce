@@ -44,7 +44,7 @@ const menuGroups = [
       { label: "Produtos", href: "/admin/products", icon: Package },
       { label: "Categorias", href: "/admin/categories", icon: Folder },
       { label: "Clientes", href: "/admin/customers", icon: Users },
-      { label: "Promoções", href: "/admin/promotions", icon: Ticket },
+      { label: "Banners", href: "/admin/banners", icon: Ticket },
     ],
   },
   {

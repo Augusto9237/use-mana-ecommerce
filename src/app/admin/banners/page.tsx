@@ -106,9 +106,9 @@ export default async function AdminPromotionsPage(props: {
       <div className="flex min-w-0 flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold">Promoções</h1>
+            <h1 className="text-2xl font-semibold">Banners</h1>
             <p className="text-sm text-muted-foreground">
-              Gerenciar todas as promoções
+              Gerenciar todos os banners
             </p>
           </div>
           <CreatePromotionForm />

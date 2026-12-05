@@ -612,7 +612,7 @@ A maneira mais simples de fazer deploy é usando a [Vercel](https://vercel.com):
 3. Configure as variáveis de ambiente, incluindo `CRON_SECRET`
 4. Deploy automático a cada push
 
-O `vercel.json` agenda `/api/cron` a cada 5 minutos para reconciliar pedidos pendentes expirados. A Vercel envia `CRON_SECRET` como token Bearer; configure o mesmo segredo nas variáveis de ambiente de produção.
+No plano Hobby, o `vercel.json` agenda `/api/cron` diariamente à meia-noite UTC para reconciliar pedidos pendentes expirados. A reconciliação pode ocorrer até cerca de 24 horas após o vencimento do pedido; para executá-la com mais frequência, use um plano Vercel que permita intervalos menores e ajuste o cron. A Vercel envia `CRON_SECRET` como token Bearer; configure o mesmo segredo nas variáveis de ambiente de produção.
 
 ### Outras Plataformas
 

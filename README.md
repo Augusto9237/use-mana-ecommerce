@@ -419,6 +419,9 @@ MERCADOPAGO_WEBHOOK_SECRET=segredo-da-assinatura-do-webhook
 MERCADOPAGO_NOTIFICATION_URL=https://sua-loja.example/api/mercadopago/webhook
 MERCADOPAGO_CURRENCY=BRL
 
+# ─── Cron (Vercel) ─────────────────────────────────────
+CRON_SECRET=um-segredo-aleatorio-forte
+
 # ─── Stripe ───────────────────────────────────────────
 STRIPE_SECRET_KEY=sk_test_xxx
 STRIPE_PUBLISHABLE_KEY=pk_test_xxx
@@ -606,8 +609,10 @@ A maneira mais simples de fazer deploy é usando a [Vercel](https://vercel.com):
 
 1. Faça push do projeto para o GitHub
 2. Importe o projeto na Vercel
-3. Configure as variáveis de ambiente
+3. Configure as variáveis de ambiente, incluindo `CRON_SECRET`
 4. Deploy automático a cada push
+
+O `vercel.json` agenda `/api/cron` a cada 5 minutos para reconciliar pedidos pendentes expirados. A Vercel envia `CRON_SECRET` como token Bearer; configure o mesmo segredo nas variáveis de ambiente de produção.
 
 ### Outras Plataformas
 

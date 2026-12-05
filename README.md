@@ -534,7 +534,7 @@ UPDATE "user" SET role = 'admin' WHERE email = 'seu-email@example.com';
 | `/admin/products/[id]/variants` | Variantes de um produto |
 | `/admin/categories` | Gestão de categorias |
 | `/admin/orders` | Gestão de pedidos |
-| `/admin/promotions` | Gestão de promoções |
+| `/admin/banners` | Gestão de banners e promoções |
 | `/admin/customers` | Listagem de clientes |
 | `/admin/pdv` | Ponto de venda: seleção de cliente e produtos |
 | `/admin/pdv/confimation` | Confirmação da venda, pagamento, entrega e comprovante |

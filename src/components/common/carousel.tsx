@@ -74,8 +74,8 @@ export default function CarouselWithProgress({
               <a href={p.linkUrl}>
                 <Image
                   alt="carousel-item"
-                  className="size-full object-cover object-center sm:max-h-[668px]"
-                  src={p.imageUrl}
+                  className="size-full object-fill sm:max-h-[668px]"
+                  src={"/insta.png"}
                   width={1920}
                   height={1080}
                   unoptimized

@@ -1,24 +1,15 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { LogOut, UserCircle } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, LogOut, UserCircle } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import type { ReactNode } from "react";
+
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from "@/components/ui/avatar";
-import { authClient } from "@/lib/auth-client";
-import { Button } from "@/components/ui/button";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -27,6 +18,15 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import {
   SidebarInset,
@@ -34,7 +34,10 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { authClient } from "@/lib/auth-client";
+
 import { AppSidebar } from "./app-sidebar";
+import { OrderNotifications } from "./order-notifications";
 
 const pageLabels: Record<string, string> = {
   "/admin": "Dashboard",
@@ -107,11 +110,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             </div>
 
             <div className="flex shrink-0 items-center gap-2 px-4">
-              <Button variant="ghost" size="icon" className="relative">
-                <Bell size={20} />
-                <span className="absolute top-2 right-2 size-2 rounded-full bg-primary" />
-                <span className="sr-only">Notificações</span>
-              </Button>
+              <OrderNotifications />
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

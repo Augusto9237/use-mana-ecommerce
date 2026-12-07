@@ -1,19 +1,9 @@
-import { headers } from "next/headers";
-import { eq, or, and, count, ilike } from "drizzle-orm";
+import { and, count, eq, gte, ilike, lt, or } from "drizzle-orm";
 import { CircleCheck, CircleX, LoaderCircle } from "lucide-react";
+import { headers } from "next/headers";
 
-import { auth } from "@/lib/auth";
-import { db } from "@/db";
-import { orderTable } from "@/db/schema";
+import { AdminLayout } from "@/components/admin/admin-layout";
 import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   Pagination,
   PaginationContent,
@@ -23,18 +13,35 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { AdminLayout } from "@/components/admin/admin-layout";
-import { OrderFilters } from "./components/order-filters";
-import { OrderActionsDropdown } from "./components/order-actions-dropdown";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { db } from "@/db";
+import { orderTable } from "@/db/schema";
 import { formatCentsToBRL } from "@/helpers/money";
+import { auth } from "@/lib/auth";
+
+import { OrderActionsDropdown } from "./components/order-actions-dropdown";
+import { OrderFilters } from "./components/order-filters";
 
 export default async function AdminOrdersPage(props: {
-  searchParams: Promise<{ page?: string; search?: string; status?: string }>;
+  searchParams: Promise<{
+    page?: string;
+    search?: string;
+    status?: string;
+    month?: string;
+  }>;
 }) {
   const searchParams = await props.searchParams;
   const currentPage = Number(searchParams.page) || 1;
   const search = searchParams.search || "";
   const status = searchParams.status || "";
+  const month = searchParams.month || "";
 
   const limit = 10;
   const offset = (currentPage - 1) * limit;
@@ -44,6 +51,18 @@ export default async function AdminOrdersPage(props: {
 
   if (status && ["pending", "paid", "canceled"].includes(status)) {
     filters.push(eq(orderTable.status, status as "pending" | "paid" | "canceled"));
+  }
+
+  const monthMatch = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month);
+  if (monthMatch) {
+    const year = Number(monthMatch[1]);
+    const monthIndex = Number(monthMatch[2]) - 1;
+    filters.push(
+      and(
+        gte(orderTable.createdAt, new Date(year, monthIndex, 1)),
+        lt(orderTable.createdAt, new Date(year, monthIndex + 1, 1)),
+      ),
+    );
   }
 
   if (search) {
@@ -127,6 +146,7 @@ export default async function AdminOrdersPage(props: {
     const params = new URLSearchParams();
     if (search) params.set("search", search);
     if (status) params.set("status", status);
+    if (month) params.set("month", month);
     params.set("page", page.toString());
     return `/admin/orders?${params.toString()}`;
   };

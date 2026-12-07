@@ -1,17 +1,13 @@
+import { and, count, gte, lt } from "drizzle-orm";
+import { Boxes, CircleCheck, CircleX, DollarSign, LoaderCircle, ReceiptText, Users } from "lucide-react";
 import { headers } from "next/headers";
+import Image from "next/image";
 import Link from "next/link";
 
-import { auth } from "@/lib/auth";
-import { db } from "@/db";
-import { userTable } from "@/db/schema";
-import { count } from "drizzle-orm";
+import { AdminLayout } from "@/components/admin/admin-layout";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AdminLayout } from "@/components/admin/admin-layout";
-import Image from "next/image";
-import { formatCentsToBRL } from "@/helpers/money";
-import { Boxes, CircleCheck, CircleX, DollarSign, LoaderCircle, ReceiptText, Users } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -20,11 +16,30 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { db } from "@/db";
+import { orderTable, userTable } from "@/db/schema";
+import { formatCentsToBRL } from "@/helpers/money";
+import { auth } from "@/lib/auth";
+
 import { OrderActionsDropdown } from "./orders/components/order-actions-dropdown";
+import { OrderPeriodFilter } from "./orders/components/order-period-filter";
 
 type UserWithRole = { role?: string };
 
-export default async function AdminPage() {
+export default async function AdminPage(props: {
+  searchParams: Promise<{ month?: string }>;
+}) {
+  const { month = "" } = await props.searchParams;
+  const monthMatch = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month);
+  const monthYear = monthMatch ? Number(monthMatch[1]) : 0;
+  const monthIndex = monthMatch ? Number(monthMatch[2]) - 1 : 0;
+  const orderDateFilter = monthMatch
+    ? and(
+        gte(orderTable.createdAt, new Date(monthYear, monthIndex, 1)),
+        lt(orderTable.createdAt, new Date(monthYear, monthIndex + 1, 1)),
+      )
+    : undefined;
+
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -64,6 +79,7 @@ export default async function AdminPage() {
 
   const totalProducts = await db.query.productTable.findMany();
   const totalOrders = await db.query.orderTable.findMany({
+    where: orderDateFilter,
     with: {
       user: true,
       items: {
@@ -166,6 +182,7 @@ export default async function AdminPage() {
             <h1 className="text-2xl font-bold">Dashboard</h1>
             <p className="text-sm text-muted-foreground">Bem-vindo de volta, {session.user.name}!</p>
           </div>
+          <OrderPeriodFilter />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:from-muted-foreground/10 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs">
@@ -197,14 +214,16 @@ export default async function AdminPage() {
 
           <Card className="@container/card relative">
             <CardHeader>
-              <CardTitle className="text-sm">Receita (Este mês)</CardTitle>
+              <CardTitle className="text-sm">Receita do período</CardTitle>
             </CardHeader>
             <CardContent>
               <span className="absolute top-6 right-6">
                 <DollarSign className="text-3xl font-extrabold stroke-primary" />
               </span>
               <div className="text-3xl font-extrabold">{formatCentsToBRL(totalRevenue)}</div>
-              <p className="text-sm text-muted-foreground mt-1">Estimativa</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {monthMatch ? "No mês selecionado" : "Todo o período"}
+              </p>
             </CardContent>
           </Card>
 

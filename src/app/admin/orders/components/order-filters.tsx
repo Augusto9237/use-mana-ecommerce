@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import React, { useEffect, useState } from "react";
 
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -13,6 +13,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+
+import { OrderPeriodFilter } from "./order-period-filter";
 
 export function OrderFilters() {
   const router = useRouter();
@@ -59,7 +61,10 @@ export function OrderFilters() {
     router.push(pathname);
   };
 
-  const hasFilters = searchParams.has("search") || searchParams.has("status");
+  const hasFilters =
+    searchParams.has("search") ||
+    searchParams.has("status") ||
+    searchParams.has("month");
 
   return (
     <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
@@ -82,6 +87,8 @@ export function OrderFilters() {
       </div>
 
       <div className="flex w-full md:w-auto gap-3 items-center">
+        <OrderPeriodFilter />
+
         <Select value={status} onValueChange={handleStatusChange}>
           <SelectTrigger className="w-full md:w-[180px]">
             <SelectValue placeholder="Filtrar por status" />
@@ -103,3 +110,4 @@ export function OrderFilters() {
     </div>
   );
 }
+

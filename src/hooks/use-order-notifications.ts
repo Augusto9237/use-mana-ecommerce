@@ -220,11 +220,13 @@ export function useOrderNotifications(userId: string | null) {
       return;
     }
 
+    let hasNewOrder = false;
     for (const notification of query.data.notifications) {
       if (seenNotificationIds.current.has(notification.id)) continue;
       seenNotificationIds.current.add(notification.id);
 
       if (notification.type === "order.created") {
+        hasNewOrder = true;
         toast.info(notification.title, {
           description: `${notification.data.recipientName} · ${formatCentsToBRL(notification.data.totalPriceInCents)}`,
           action: {
@@ -236,6 +238,10 @@ export function useOrderNotifications(userId: string | null) {
           },
         });
       }
+    }
+
+    if (hasNewOrder) {
+      router.refresh();
     }
 
     hasReportedQueryError.current = false;

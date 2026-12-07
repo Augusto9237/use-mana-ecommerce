@@ -34,7 +34,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useOrderNotifications } from "@/hooks/use-order-notifications";
+import { useAdminOrderNotifications } from "@/components/admin/order-notifications-provider";
 import { authClient } from "@/lib/auth-client";
 
 import { AppSidebar } from "./app-sidebar";
@@ -60,9 +60,7 @@ interface AdminLayoutProps {
 export function AdminLayout({ children }: AdminLayoutProps) {
   const pathname = usePathname();
   const { data: session } = authClient.useSession();
-  const orderNotifications = useOrderNotifications(
-    session?.user?.role === "admin" ? session.user.id : null,
-  );
+  const orderNotifications = useAdminOrderNotifications();
   const isProductVariantsPage = /^\/admin\/products\/[^/]+\/variants\/?$/.test(
     pathname
   );

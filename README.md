@@ -40,13 +40,13 @@
 
 ## 🎯 Sobre o Projeto
 
-**Use Mana** é uma plataforma de e-commerce moderna e completa, desenvolvida especificamente para o segmento de **moda fitness**. A aplicação oferece uma experiência de compra premium com design dark mode, sistema de variantes de produtos (cores, tamanhos, estoque), carrinho de compras inteligente, checkout com múltiplos gateways de pagamento e frete tabelado por CEP.
+**Use Mana** é uma plataforma de e-commerce moderna e completa, desenvolvida especificamente para o segmento de **moda fitness**. A aplicação oferece uma experiência de compra premium com design dark mode, sistema de variantes de produtos (cores, tamanhos, estoque), carrinho de compras inteligente, checkout pelo Mercado Pago e frete tabelado por CEP.
 
 ### Diferenciais
 
 - 🛒 **Carrinho inteligente** com persistência no banco de dados vinculado ao usuário
 - 🎨 **Variantes de produto** com múltiplas cores, tamanhos e controle de estoque por SKU
-- 💳 **Duplo gateway de pagamento** — Mercado Pago + Stripe
+- 💳 **Gateway de pagamento Mercado Pago** — PIX, cartão e boleto
 - 🚚 **Frete tabelado** por região e opção de retirada no balcão
 - 🧾 **Ponto de Venda (PDV)** para registrar vendas presenciais pelo painel administrativo
 - 📍 **Consulta de cidade pelo CEP** no checkout, com frete tabelado por localidade no Pará
@@ -150,8 +150,7 @@ Cada variante de produto possui um código de barras exclusivo. Ao criar uma var
 
 | Tecnologia | Finalidade |
 |---|---|
-| [Mercado Pago](https://www.mercadopago.com.br/developers) | Gateway de pagamento principal (PIX, cartão, boleto) |
-| [Stripe](https://stripe.com) | Gateway de pagamento alternativo |
+| [Mercado Pago](https://www.mercadopago.com.br/developers) | Gateway de pagamento (PIX, cartão, boleto) |
 
 ### Entrega
 
@@ -243,10 +242,10 @@ Cada variante de produto possui um código de barras exclusivo. Ao criar uma var
 
 ┌─────────────────────────────────────────────────────────┐
 │                  INTEGRAÇÕES EXTERNAS                    │
-│  ┌──────────────┐  ┌──────────┐  ┌──────────────────┐  │
-│  │ Mercado Pago │  │  Stripe  │  │   Frete tabelado │  │
-│  │ (Pagamentos) │  │ (Pagam.) │  │   (ViaCEP)       │  │
-│  └──────────────┘  └──────────┘  └──────────────────┘  │
+│  ┌──────────────┐          ┌──────────────────┐          │
+│  │ Mercado Pago │          │ Frete tabelado   │          │
+│  │ (Pagamentos) │          │ (ViaCEP)         │          │
+│  └──────────────┘          └──────────────────┘          │
 └─────────────────────────────────────────────────────────┘
 ```
 
@@ -261,9 +260,7 @@ use-mana-ecommerce/
 ├── src/
 │   ├── actions/                # Server Actions (35+ ações)
 │   │   ├── add-cart-product/       # Adicionar produto ao carrinho
-│   │   ├── create-checkout-session/# Criar sessão de checkout
 │   │   ├── create-product/         # Criar produto (admin)
-│   │   ├── payment/                # Processamento de pagamento
 │   │   ├── finish-order/           # Finalizar pedido
 │   │   └── ...                     # + 28 outras ações
 │   ├── app/                    # Rotas (App Router)
@@ -275,7 +272,7 @@ use-mana-ecommerce/
 │   │   │   ├── products/              # CRUD de produtos
 │   │   │   ├── categories/            # CRUD de categorias
 │   │   │   ├── orders/                # Gestão de pedidos
-│   │   │   ├── promotions/            # Gestão de promoções
+│   │   │   ├── banners/               # Gestão de banners
 │   │   │   ├── customers/             # Listagem de clientes
 │   │   │   └── pdv/                   # Ponto de venda e confirmação de vendas
 │   │   ├── authentication/         # Página de login
@@ -292,7 +289,6 @@ use-mana-ecommerce/
 │   │   └── api/                    # API Routes
 │   │       ├── auth/                   # Better Auth handler
 │   │       ├── mercadopago/            # Webhooks Mercado Pago
-│   │       ├── stripe/                 # Webhooks Stripe
 │   │       ├── upload/                 # Upload de arquivos (R2)
 │   │       └── shipping-address/       # API de endereços
 │   ├── components/
@@ -347,7 +343,6 @@ use-mana-ecommerce/
 - **Conta Cloudflare** com R2 habilitado (para upload de imagens)
 - **Conta Google Cloud** com OAuth 2.0 configurado (para login social)
 - **Conta Mercado Pago** (para pagamentos)
-- **Conta Stripe** (opcional, para pagamentos alternativos)
 
 ---
 
@@ -423,11 +418,6 @@ MERCADOPAGO_CURRENCY=BRL
 
 # ─── Cron (Vercel) ─────────────────────────────────────
 CRON_SECRET=um-segredo-aleatorio-forte
-
-# ─── Stripe ───────────────────────────────────────────
-STRIPE_SECRET_KEY=sk_test_xxx
-STRIPE_PUBLISHABLE_KEY=pk_test_xxx
-STRIPE_WEBHOOK_SECRET=whsec_xxx
 
 # ─── Cloudflare R2 (Upload de Imagens) ───────────────
 R2_ACCOUNT_ID=seu-account-id
@@ -603,13 +593,6 @@ UPDATE "user" SET role = 'admin' WHERE email = 'seu-email@example.com';
 5. Ao publicar, configure o Access Token de produção, `MERCADOPAGO_ENVIRONMENT=production`, `NEXT_PUBLIC_URL` com o domínio HTTPS da loja e o webhook de produção. Guarde Access Token e segredo apenas em variáveis de ambiente do servidor; nunca os exponha no frontend ou no Git.
 
 Referências oficiais: [Checkout Pro — criar preferência](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/create-payment-preference), [meios de pagamento](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/additional-settings/payment-methods) e [notificações](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/payment-notifications).
-
-### Stripe
-
-- Checkout Session para pagamentos internacionais
-- **Webhooks** em `/api/stripe` para confirmação de pagamento
-- Suporte a cartão de crédito
-
 
 ### ViaCEP e frete tabelado
 

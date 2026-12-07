@@ -24,7 +24,6 @@
     "@radix-ui/react-separator": "^1.1.7",
     "@radix-ui/react-slot": "^1.2.3",
     "@radix-ui/react-tabs": "^1.1.12",
-    "@stripe/stripe-js": "^7.8.0",
     "@tanstack/react-query": "^5.102.8",
     "@vercel/functions": "^3.12.1",
     "better-auth": "^1.7.1",
@@ -49,7 +48,6 @@
     "react-number-format": "^5.4.4",
     "shadcn": "^4.16.2",
     "sonner": "^2.0.7",
-    "stripe": "^18.4.0",
     "tailwind-merge": "^3.6.0",
     "ws": "^8.23.1",
     "zod": "^4.0.5"

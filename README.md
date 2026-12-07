@@ -401,6 +401,8 @@ Crie um arquivo `.env` na raiz com as seguintes variáveis:
 ```env
 # ─── Banco de Dados ───────────────────────────────────
 DATABASE_URL=postgresql://user:password@host:5432/use_mana
+# Conexão dedicada para LISTEN/NOTIFY (Supabase session pooler, porta 5432)
+DATABASE_LISTENER_URL=postgresql://user.project-ref:password@session-pooler-host:5432/postgres
 
 # ─── Better Auth ──────────────────────────────────────
 BETTER_AUTH_SECRET=sua-chave-secreta
@@ -447,6 +449,8 @@ erDiagram
     USER ||--o{ SHIPPING_ADDRESS : has
     USER ||--o| CART : has
     USER ||--o{ ORDER : places
+    USER ||--o{ NOTIFICATION_READ : reads
+    NOTIFICATION ||--o{ NOTIFICATION_READ : tracks
 
     CATEGORY ||--o{ PRODUCT : contains
     PRODUCT ||--o{ PRODUCT_VARIANT : has
@@ -495,6 +499,8 @@ erDiagram
 | `shipping_address` | Endereços de entrega |
 | `order` | Pedidos com status e dados de entrega |
 | `order_item` | Itens de cada pedido |
+| `notification` | Notificações administrativas persistentes |
+| `notification_read` | Estado de leitura individual por administrador |
 | `promotion` | Banners promocionais |
 
 ### Migrações
@@ -503,12 +509,49 @@ erDiagram
 # Gerar uma nova migração após alterar o schema
 npx drizzle-kit generate --name nome_descritivo
 
-# Aplicar migrações pendentes
+# Aplicar alterações do schema ao banco conforme o fluxo atual do projeto
 npx drizzle-kit push
 
 # Visualizar o banco no Drizzle Studio
 npx drizzle-kit studio
 ```
+
+### Notificações de pedidos em tempo real
+
+Os pedidos feitos no checkout gravam o pedido e os itens em uma transação. A
+notificação administrativa é criada em seguida, em uma transação separada, para
+que uma falha no sistema de notificações não impeça a finalização do pedido; a
+falha fica registrada no log do servidor. O PostgreSQL publica apenas o ID da
+notificação em `admin_notifications`; a tabela `notification` permanece como
+fonte persistente para sincronização, paginação e recuperação após desconexões.
+O PDV não gera notificações de pedidos da loja.
+
+`DATABASE_URL` pode continuar usando o pooler transacional do Supabase (porta
+6543) para consultas normais. `DATABASE_LISTENER_URL` deve ser uma conexão
+PostgreSQL direta ou o **session pooler** do Supabase (porta 5432); o modo
+transacional não mantém a sessão necessária para `LISTEN`. Copie a URL de
+conexão correspondente no painel Supabase e configure essa variável localmente
+e nos ambientes de produção/preview da Vercel. Não use a URL de transação para
+o listener.
+
+Para criar e aplicar a estrutura:
+
+```bash
+npx drizzle-kit generate --name add_admin_notifications
+npx drizzle-kit push
+```
+
+O deploy usa WebSockets nativos da Vercel (`@vercel/functions` com `ws`) e
+Fluid Compute, habilitado em `vercel.json`. As conexões são encerradas quando a
+Function alcança seu limite de duração; no plano Hobby esse limite é 300
+segundos. O navegador reconecta com backoff e recupera eventos pela API. O
+polling HTTP de 30 segundos é usado somente enquanto o WebSocket não está
+saudável. Cada instância ativa mantém no máximo um listener PostgreSQL
+compartilhado por suas conexões WebSocket.
+
+Para testar WebSockets localmente, use Vercel CLI 54.14.2 ou superior com
+`npx vercel@latest dev`; `next dev` não implementa o upgrade WebSocket da
+Vercel e só permite validar o fallback HTTP.
 
 ---
 

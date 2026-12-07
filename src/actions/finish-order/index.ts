@@ -1,12 +1,12 @@
 "use server";
 
-import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 
 import { db } from "@/db";
 import {
   cartTable,
+  notificationTable,
   orderItemTable,
   orderTable,
   productVariantTable,
@@ -14,7 +14,7 @@ import {
 import { auth } from "@/lib/auth";
 import { getReservedQuantity } from "@/lib/pending-order-policy";
 
-import { finishOrderSchema, FinishOrderSchema } from "./schema";
+import { FinishOrderSchema,finishOrderSchema } from "./schema";
 
 export const finishOrder = async (data?: FinishOrderSchema) => {
   const session = await auth.api.getSession({
@@ -44,6 +44,7 @@ export const finishOrder = async (data?: FinishOrderSchema) => {
   if (!cart.shippingAddress) {
     throw new Error("Shipping address not found");
   }
+  const shippingAddress = cart.shippingAddress;
   const cartItemsWithSize = cart.items.map((item) => {
     const size = item.size;
     if (
@@ -75,10 +76,6 @@ export const finishOrder = async (data?: FinishOrderSchema) => {
 
   let orderId: string | undefined;
   await db.transaction(async (tx) => {
-    if (!cart.shippingAddress) {
-      throw new Error("Shipping address not found");
-    }
-
     const quantityByVariantAndSize = new Map<string, Map<string, number>>();
     for (const item of cartItemsWithSize) {
       const quantityBySize =
@@ -135,22 +132,22 @@ export const finishOrder = async (data?: FinishOrderSchema) => {
     const [order] = await tx
       .insert(orderTable)
       .values({
-        email: cart.shippingAddress.email,
-        zipCode: cart.shippingAddress.zipCode,
-        country: cart.shippingAddress.country,
-        phone: cart.shippingAddress.phone,
-        cpfOrCnpj: cart.shippingAddress.cpfOrCnpj,
-        city: cart.shippingAddress.city,
-        complement: cart.shippingAddress.complement,
-        neighborhood: cart.shippingAddress.neighborhood,
-        number: cart.shippingAddress.number,
-        recipientName: cart.shippingAddress.recipientName,
-        state: cart.shippingAddress.state,
-        street: cart.shippingAddress.street,
+        email: shippingAddress.email,
+        zipCode: shippingAddress.zipCode,
+        country: shippingAddress.country,
+        phone: shippingAddress.phone,
+        cpfOrCnpj: shippingAddress.cpfOrCnpj,
+        city: shippingAddress.city,
+        complement: shippingAddress.complement,
+        neighborhood: shippingAddress.neighborhood,
+        number: shippingAddress.number,
+        recipientName: shippingAddress.recipientName,
+        state: shippingAddress.state,
+        street: shippingAddress.street,
         userId: session.user.id,
         totalPriceInCents,
         shippingFeeInCents: shippingFee,
-        shippingAddressId: cart.shippingAddress!.id,
+        shippingAddressId: shippingAddress.id,
       })
       .returning();
     if (!order) {
@@ -166,9 +163,45 @@ export const finishOrder = async (data?: FinishOrderSchema) => {
         priceInCents: item.productVariant.discountPriceInCents ?? item.productVariant.priceInCents,
       }));
     await tx.insert(orderItemTable).values(orderItemsPayload);
+
   });
-  if (!orderId) {
+  const createdOrderId = orderId;
+  if (!createdOrderId) {
     throw new Error("Failed to create order");
   }
-  return { orderId };
+
+  try {
+    await db.transaction(async (tx) => {
+      const [notification] = await tx
+        .insert(notificationTable)
+        .values({
+          type: "order.created",
+          title: "Novo pedido recebido",
+          message: `Pedido recebido de ${shippingAddress.recipientName}`,
+          data: {
+            orderId: createdOrderId,
+            recipientName: shippingAddress.recipientName,
+            totalPriceInCents,
+          },
+          eventKey: `order.created:${createdOrderId}`,
+          targetRole: "admin",
+          createdAt: sql`clock_timestamp()`,
+        })
+        .onConflictDoNothing({ target: notificationTable.eventKey })
+        .returning({ id: notificationTable.id });
+
+      if (notification) {
+        await tx.execute(
+          sql`select pg_notify('admin_notifications', ${notification.id})`,
+        );
+      }
+    });
+  } catch (error) {
+    console.error(
+      `[finish-order] Failed to create admin notification for order ${createdOrderId}:`,
+      error,
+    );
+  }
+
+  return { orderId: createdOrderId };
 };

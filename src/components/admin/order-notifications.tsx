@@ -2,8 +2,6 @@
 
 import { Bell } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -16,115 +14,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatCentsToBRL } from "@/helpers/money";
+import type { useOrderNotifications } from "@/hooks/use-order-notifications";
 
-const POLL_INTERVAL_MS = 30_000;
-const MAX_VISIBLE_NOTIFICATIONS = 8;
+type OrderNotificationsProps = ReturnType<typeof useOrderNotifications>;
 
-type OrderNotification = {
-  id: string;
-  recipientName: string;
-  totalPriceInCents: number;
-  createdAt: string;
-};
-
-type OrderNotificationsResponse = {
-  cursor: string;
-  orders: OrderNotification[];
-};
-
-export function OrderNotifications() {
-  const router = useRouter();
-  const [notifications, setNotifications] = useState<OrderNotification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const seenOrderIds = useRef(new Set<string>());
-
-  useEffect(() => {
-    let active = true;
-    let isPolling = false;
-    let hasReportedError = false;
-    let cursor = new Date().toISOString();
-    const controller = new AbortController();
-
-    const pollForOrders = async () => {
-      if (!active || isPolling || document.visibilityState === "hidden") return;
-
-      isPolling = true;
-      try {
-        const response = await fetch(
-          `/api/admin/order-notifications?since=${encodeURIComponent(cursor)}`,
-          { cache: "no-store", signal: controller.signal },
-        );
-        if (!response.ok) {
-          throw new Error(
-            `Order notification request failed with status ${response.status}`,
-          );
-        }
-
-        const result =
-          (await response.json()) as OrderNotificationsResponse;
-        if (!active) return;
-
-        const nextCursor = new Date(result.cursor);
-        if (Number.isNaN(nextCursor.getTime())) {
-          throw new Error("Order notification response contained an invalid cursor");
-        }
-        cursor = nextCursor.toISOString();
-
-        const newOrders = result.orders.filter(
-          (order) => !seenOrderIds.current.has(order.id),
-        );
-        seenOrderIds.current = new Set(
-          result.orders.map((order) => order.id),
-        );
-
-        if (newOrders.length > 0) {
-          setNotifications((current) =>
-            [...newOrders.slice().reverse(), ...current].slice(
-              0,
-              MAX_VISIBLE_NOTIFICATIONS,
-            ),
-          );
-          setUnreadCount((current) => current + newOrders.length);
-
-          for (const order of newOrders) {
-            toast.info("Novo pedido recebido", {
-              description: `${order.recipientName} · ${formatCentsToBRL(order.totalPriceInCents)}`,
-              action: {
-                label: "Ver pedido",
-                onClick: () =>
-                  router.push(
-                    `/admin/orders?search=${encodeURIComponent(order.id)}`,
-                  ),
-              },
-            });
-          }
-        }
-
-        hasReportedError = false;
-      } catch (error) {
-        if (active && !hasReportedError) {
-          console.error("[order-notifications] Failed to check new orders:", error);
-          toast.error("Não foi possível verificar novos pedidos.");
-          hasReportedError = true;
-        }
-      } finally {
-        isPolling = false;
-      }
-    };
-
-    void pollForOrders();
-    const intervalId = window.setInterval(
-      () => void pollForOrders(),
-      POLL_INTERVAL_MS,
-    );
-
-    return () => {
-      active = false;
-      controller.abort();
-      window.clearInterval(intervalId);
-    };
-  }, [router]);
-
+export function OrderNotifications({
+  notifications,
+  unreadCount,
+  markRead,
+  markAllRead,
+}: OrderNotificationsProps) {
   const notificationLabel =
     unreadCount === 1
       ? "Notificações, 1 pedido novo"
@@ -132,12 +31,22 @@ export function OrderNotifications() {
         ? `Notificações, ${unreadCount} pedidos novos`
         : "Notificações";
 
+  const handleMarkRead = (notificationId: string) => {
+    void markRead(notificationId).catch((error: unknown) => {
+      console.error("[order-notifications] Failed to mark notification as read", error);
+      toast.error("Não foi possível atualizar a notificação.");
+    });
+  };
+
+  const handleMarkAllRead = () => {
+    void markAllRead().catch((error: unknown) => {
+      console.error("[order-notifications] Failed to mark notifications as read", error);
+      toast.error("Não foi possível atualizar as notificações.");
+    });
+  };
+
   return (
-    <DropdownMenu
-      onOpenChange={(open) => {
-        if (open) setUnreadCount(0);
-      }}
-    >
+    <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
@@ -155,27 +64,45 @@ export function OrderNotifications() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuLabel>Notificações de pedidos</DropdownMenuLabel>
-        <DropdownMenuSeparator />
+        {unreadCount > 0 && (
+          <>
+            <DropdownMenuItem onSelect={handleMarkAllRead}>
+              Marcar todas como lidas
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         {notifications.length === 0 ? (
           <p className="px-2 py-4 text-center text-sm text-muted-foreground">
             Nenhum pedido novo.
           </p>
         ) : (
-          notifications.map((order) => (
-            <DropdownMenuItem key={order.id} asChild>
+          notifications.map((notification) => (
+            <DropdownMenuItem
+              key={notification.id}
+              asChild
+              className={!notification.isRead ? "bg-muted/50" : undefined}
+            >
               <Link
-                href={`/admin/orders?search=${encodeURIComponent(order.id)}`}
+                href={`/admin/orders?search=${encodeURIComponent(notification.data.orderId)}`}
+                onClick={() => handleMarkRead(notification.id)}
                 className="flex cursor-pointer flex-col items-start gap-1"
               >
-                <span className="font-medium">
-                  Novo pedido #{order.id.slice(0, 8)}
+                <span className="flex w-full items-center justify-between gap-2 font-medium">
+                  <span>
+                    {notification.title} #
+                    {notification.data.orderId.slice(0, 8)}
+                  </span>
+                  {!notification.isRead && (
+                    <span className="size-2 shrink-0 rounded-full bg-primary" />
+                  )}
                 </span>
                 <span className="text-muted-foreground">
-                  {order.recipientName} ·{" "}
-                  {formatCentsToBRL(order.totalPriceInCents)}
+                  {notification.data.recipientName} ·{" "}
+                  {formatCentsToBRL(notification.data.totalPriceInCents)}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  {new Date(order.createdAt).toLocaleString("pt-BR", {
+                  {new Date(notification.createdAt).toLocaleString("pt-BR", {
                     dateStyle: "short",
                     timeStyle: "short",
                   })}

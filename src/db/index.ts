@@ -1,5 +1,6 @@
 import "dotenv/config";
 
+import { attachDatabasePool } from "@vercel/functions";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
@@ -24,16 +25,17 @@ function createPool() {
     connectionString = rawUrl.replace(/[?&]sslmode=[^&]+/, "");
   }
 
-  return new Pool({
+  const pool = new Pool({
     connectionString,
     ssl: {
       rejectUnauthorized: false,
     },
   });
+  attachDatabasePool(pool);
+  return pool;
 }
 
 declare global {
-  // eslint-disable-next-line no-var
   var __dbPool: Pool | undefined;
 }
 

@@ -1,14 +1,15 @@
 import { relations } from "drizzle-orm";
 import {
   boolean,
+  index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
   timestamp,
-  uuid,
-  jsonb,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", ["user", "admin"]);
@@ -34,8 +35,79 @@ export const userTable = pgTable("user", {
     .notNull(),
 });
 
+export type AdminNotificationData = {
+  orderId: string;
+  recipientName: string;
+  totalPriceInCents: number;
+};
+
+export const notificationTable = pgTable(
+  "notification",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    type: text().notNull(),
+    title: text().notNull(),
+    message: text().notNull(),
+    data: jsonb().$type<AdminNotificationData>().notNull(),
+    eventKey: text("event_key").notNull(),
+    targetRole: roleEnum("target_role").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("notification_event_key_unique").on(table.eventKey),
+    index("notification_target_created_idx").on(
+      table.targetRole,
+      table.createdAt,
+      table.id,
+    ),
+  ],
+);
+
+export const notificationReadTable = pgTable(
+  "notification_read",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    notificationId: uuid("notification_id")
+      .notNull()
+      .references(() => notificationTable.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => userTable.id, { onDelete: "cascade" }),
+    readAt: timestamp("read_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("notification_read_notification_user_unique").on(
+      table.notificationId,
+      table.userId,
+    ),
+    index("notification_read_user_idx").on(table.userId),
+  ],
+);
+
+export const notificationRelations = relations(
+  notificationTable,
+  ({ many }) => ({
+    reads: many(notificationReadTable),
+  }),
+);
+
+export const notificationReadRelations = relations(
+  notificationReadTable,
+  ({ one }) => ({
+    notification: one(notificationTable, {
+      fields: [notificationReadTable.notificationId],
+      references: [notificationTable.id],
+    }),
+    user: one(userTable, {
+      fields: [notificationReadTable.userId],
+      references: [userTable.id],
+    }),
+  }),
+);
+
 export const userRelations = relations(userTable, ({ many, one }) => ({
   shippingAddresses: many(shippingAddressTable),
+  notificationReads: many(notificationReadTable),
   cart: one(cartTable, {
     fields: [userTable.id],
     references: [cartTable.userId],

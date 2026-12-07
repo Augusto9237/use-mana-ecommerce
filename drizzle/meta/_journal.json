@@ -120,6 +120,13 @@
       "when": 1796155557895,
       "tag": "0016_add_shipping_fee_to_cart",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796588722511,
+      "tag": "0017_add_admin_notifications",
+      "breakpoints": true
     }
   ]
 }

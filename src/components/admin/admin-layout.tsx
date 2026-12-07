@@ -34,6 +34,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useOrderNotifications } from "@/hooks/use-order-notifications";
 import { authClient } from "@/lib/auth-client";
 
 import { AppSidebar } from "./app-sidebar";
@@ -59,6 +60,9 @@ interface AdminLayoutProps {
 export function AdminLayout({ children }: AdminLayoutProps) {
   const pathname = usePathname();
   const { data: session } = authClient.useSession();
+  const orderNotifications = useOrderNotifications(
+    session?.user?.role === "admin" ? session.user.id : null,
+  );
   const isProductVariantsPage = /^\/admin\/products\/[^/]+\/variants\/?$/.test(
     pathname
   );
@@ -110,7 +114,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             </div>
 
             <div className="flex shrink-0 items-center gap-2 px-4">
-              <OrderNotifications />
+              <OrderNotifications {...orderNotifications} />
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

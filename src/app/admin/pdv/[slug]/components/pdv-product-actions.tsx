@@ -13,6 +13,7 @@ import { getUsePdvCartQueryKey } from "@/hooks/queries/use-cart";
 import SearchCustomers, {
   type PdvCustomer,
 } from "../../components/search-customers";
+import { usePdvCustomerSelection } from "../../hooks/use-pdv-customer-selection";
 
 interface PdvProductActionsProps {
   productVariantId: string;
@@ -27,9 +28,9 @@ const PdvProductActions = ({
   customers,
   selectedCustomerId,
 }: PdvProductActionsProps) => {
-  const [selectedCustomer, setSelectedCustomer] = useState<PdvCustomer | null>(
-    () =>
-      customers.find((customer) => customer.id === selectedCustomerId) ?? null,
+  const [selectedCustomer, setSelectedCustomer] = usePdvCustomerSelection(
+    customers,
+    selectedCustomerId,
   );
   const [selectedSize, setSelectedSize] = useState(
     sizes.find((item) => item.stock > 0)?.size ?? "",

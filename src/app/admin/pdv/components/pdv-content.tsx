@@ -1,18 +1,19 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { SlidersHorizontal, Search, Sparkles, Dumbbell } from "lucide-react";
+import { Dumbbell,Search, SlidersHorizontal, Sparkles } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { addProductToPdvCart } from "@/actions/add-cart-product";
-import { categoryTable, productTable, productVariantTable } from "@/db/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { categoryTable, productTable, productVariantTable } from "@/db/schema";
 import { getUsePdvCartQueryKey, usePdvCart } from "@/hooks/queries/use-cart";
 
-import PdvProductCard from "./pdv-product-card";
+import { usePdvCustomerSelection } from "../hooks/use-pdv-customer-selection";
 import PdvCart from "./pdv-cart";
+import PdvProductCard from "./pdv-product-card";
 import SearchCustomers, { type PdvCustomer } from "./search-customers";
 
 type ProductWithVariants = typeof productTable.$inferSelect & {
@@ -36,9 +37,9 @@ const PdvContent = ({
 }: PdvContentProps) => {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCustomer, setSelectedCustomer] = useState<PdvCustomer | null>(
-    () =>
-      customers.find((customer) => customer.id === selectedCustomerId) ?? null,
+  const [selectedCustomer, setSelectedCustomer] = usePdvCustomerSelection(
+    customers,
+    selectedCustomerId,
   );
   const queryClient = useQueryClient();
   const { data: cart } = usePdvCart(selectedCustomer?.id);

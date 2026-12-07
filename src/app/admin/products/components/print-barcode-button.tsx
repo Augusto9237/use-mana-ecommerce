@@ -93,7 +93,7 @@ export default function PrintBarcodeButton({
           <div className="barcode-print-area" aria-hidden>
             {Array.from({ length: quantity }, (_, i) => (
               <div key={i} className="barcode-label">
-                <p className="text-center font-semibold">{variantName}</p>
+                <p className="text-center font-semibold text-black">{variantName}</p>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={imageSource}

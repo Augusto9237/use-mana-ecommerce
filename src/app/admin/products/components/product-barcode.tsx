@@ -80,7 +80,7 @@ export default function ProductBarcode({
           </DialogDescription>
         </DialogHeader>
         <div className="barcode-print-target mx-auto w-full min-w-0 max-w-full overflow-hidden rounded-md border bg-white p-2">
-          <p className="w-full break-words text-center font-semibold">
+          <p className="w-full break-words text-center font-semibold text-black">
             {variantName}
           </p>
           <Image

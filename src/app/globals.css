@@ -133,38 +133,66 @@
   body.barcode-print-mode {
     background: #ffffff !important;
     color: #000000 !important;
+    margin: 0 !important;
   }
 
-  body.barcode-print-mode * {
-    visibility: hidden !important;
+  body.barcode-print-mode > *:not(.barcode-print-area) {
+    display: none !important;
   }
 
-  body.barcode-print-mode .barcode-print-target,
-  body.barcode-print-mode .barcode-print-target * {
-    visibility: visible !important;
+  body.barcode-print-mode .barcode-print-area,
+  body.barcode-print-mode .barcode-print-area * {
+    color: #000000 !important;
   }
 
-  body.barcode-print-mode .barcode-print-target {
-    position: fixed !important;
-    inset: 0 !important;
-    z-index: 9999 !important;
+  body.barcode-print-mode .barcode-print-area {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, 40mm) !important;
+    justify-content: center !important;
+    align-content: start !important;
+    gap: 1mm !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  body.barcode-print-mode .barcode-label {
     display: flex !important;
+    box-sizing: border-box !important;
+    width: 40mm !important;
+    height: 22mm !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 5mm !important;
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
-    padding: 10mm !important;
-    border: none !important;
-    background: #ffffff !important;
-    box-shadow: none !important;
+    gap: 0.5mm !important;
+    overflow: hidden !important;
+    padding: 1mm !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
-  body.barcode-print-mode .barcode-print-target img {
-    width: 120mm !important;
+  body.barcode-print-mode .barcode-label p {
     max-width: 100% !important;
-    height: auto !important;
+    max-height: 5mm !important;
+    margin: 0 !important;
+    color: #000000 !important;
+    text-align: center !important;
+    overflow: hidden !important;
+    font-size: 7pt !important;
+    line-height: 1.1 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
   }
+
+  body.barcode-print-mode .barcode-label img {
+    width: 100% !important;
+    height: 15mm !important;
+    max-width: 100% !important;
+    object-fit: contain !important;
+  }
+}
+
+.barcode-print-area {
+  display: none;
 }

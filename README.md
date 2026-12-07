@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Next.js-16-black?logo=next.js" alt="Next.js" />
-  <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react" alt="React" />
+  <img src="https://img.shields.io/badge/Next.js-16.5-black?logo=next.js" alt="Next.js" />
+  <img src="https://img.shields.io/badge/React-19.3-61DAFB?logo=react" alt="React" />
   <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?logo=tailwindcss" alt="Tailwind" />
   <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql" alt="PostgreSQL" />
@@ -50,7 +50,10 @@
 - 🚚 **Frete tabelado** por região e opção de retirada no balcão
 - 🧾 **Ponto de Venda (PDV)** para registrar vendas presenciais pelo painel administrativo
 - 📍 **Consulta de cidade pelo CEP** no checkout, com frete tabelado por localidade no Pará
-- 📦 **Painel admin completo** com dashboard de métricas, gestão de pedidos, produtos, categorias, promoções e clientes
+- 📦 **Painel admin completo** com dashboard de métricas, gestão de pedidos, produtos, categorias, banners e clientes
+- 🔔 **Notificações de pedidos em tempo real** no painel, com atualização automática da lista e estado de leitura por administrador
+- 📦 **Reserva de estoque por 15 minutos** para pedidos pendentes, calculada diretamente nas consultas e no checkout
+- 🔐 **Ações administrativas protegidas no servidor**, incluindo pedidos, catálogo, banners, usuários e upload de imagens
 - 🏷️ **Códigos de barras por variante** com geração automática, regeneração, visualização e impressão de etiquetas
 - 🔐 **Autenticação robusta** com Better Auth (e-mail/senha + Google OAuth)
 - ☁️ **Upload de imagens** para Cloudflare R2 via Better Upload
@@ -86,12 +89,19 @@
 | **Código de Barras das Variantes** | Geração automática exclusiva, regeneração, visualização e impressão de etiquetas |
 | **Gestão de Categorias** | Criar, editar e excluir categorias com imagem |
 | **Gestão de Pedidos** | Visualizar todos os pedidos, detalhes e atualizar status |
-| **Gestão de Promoções** | Criar e gerenciar banners promocionais (ativar/desativar) |
+| **Notificações de pedidos** | Receber novos pedidos em tempo real, acompanhar não lidos e abrir o pedido correspondente |
+| **Gestão de Banners** | Criar, editar, ativar/desativar e excluir banners promocionais |
 | **Gestão de Clientes** | Listagem de clientes cadastrados |
+| **Cadastro de usuários** | Criar usuários pelo painel, com acesso restrito a administradores |
 | **Ponto de Venda (PDV)** | Registrar vendas presenciais para clientes, com seleção de produtos, forma de pagamento e retirada ou entrega |
 | **Comprovante do PDV** | Pré-visualizar e imprimir o comprovante da venda |
 | **Upload de Imagens** | Upload drag-and-drop para Cloudflare R2 |
 | **Top Produtos** | Ranking dos produtos mais vendidos baseado nos pedidos |
+
+As operações administrativas são autorizadas no servidor; esconder uma tela ou botão
+no painel não substitui a validação de sessão e de papel (`admin`) nas Server Actions
+e rotas protegidas. O usuário inicial deve ser promovido manualmente no banco. Veja
+o script [ADMIN_SETUP.sql](./ADMIN_SETUP.sql).
 
 ### Consulta de CEP e frete tabelado
 
@@ -127,8 +137,8 @@ Cada variante de produto possui um código de barras exclusivo. Ao criar uma var
 
 | Tecnologia | Versão | Finalidade |
 |---|---|---|
-| [Next.js](https://nextjs.org) | 16.2 | Framework React com App Router e Server Actions |
-| [React](https://react.dev) | 19.2 | Biblioteca de UI com Server Components |
+| [Next.js](https://nextjs.org) | 16.5 | Framework React com App Router e Server Actions |
+| [React](https://react.dev) | 19.3 | Biblioteca de UI com Server Components |
 | [TypeScript](https://typescriptlang.org) | 5.x | Tipagem estática |
 | [Tailwind CSS](https://tailwindcss.com) | 4.x | Estilização utility-first |
 
@@ -288,7 +298,9 @@ use-mana-ecommerce/
 │   │   ├── addreses/               # Gerenciamento de endereços
 │   │   └── api/                    # API Routes
 │   │       ├── auth/                   # Better Auth handler
-│   │       ├── mercadopago/            # Webhooks Mercado Pago
+│   │       ├── admin/                  # Notificações e eventos em tempo real do admin
+│   │       ├── cron/                   # Reconciliação de pedidos pendentes
+│   │       ├── mercadopago/            # Checkout, webhook, cancelamento e retorno
 │   │       ├── upload/                 # Upload de arquivos (R2)
 │   │       └── shipping-address/       # API de endereços
 │   ├── components/
@@ -338,7 +350,7 @@ use-mana-ecommerce/
 
 ## 📋 Pré-requisitos
 
-- **Node.js** ≥ 18
+- **Node.js** ≥ 20.9
 - **PostgreSQL** ≥ 15 (ou serviço gerenciado como Neon, Supabase, Railway)
 - **Conta Cloudflare** com R2 habilitado (para upload de imagens)
 - **Conta Google Cloud** com OAuth 2.0 configurado (para login social)
@@ -402,6 +414,7 @@ DATABASE_LISTENER_URL=postgresql://user.project-ref:password@session-pooler-host
 # ─── Better Auth ──────────────────────────────────────
 BETTER_AUTH_SECRET=sua-chave-secreta
 BETTER_AUTH_URL=http://localhost:3000
+NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 # ─── Google OAuth ─────────────────────────────────────
 GOOGLE_CLIENT_ID=seu-google-client-id
@@ -415,6 +428,12 @@ MERCADOPAGO_WEBHOOK_SECRET=segredo-da-assinatura-do-webhook
 # Opcional: use uma URL HTTPS pública (necessária para notificações fora do localhost)
 MERCADOPAGO_NOTIFICATION_URL=https://sua-loja.example/api/mercadopago/webhook
 MERCADOPAGO_CURRENCY=BRL
+NEXT_PUBLIC_URL=http://localhost:3000
+HOST_URL=http://localhost:3000
+
+# ─── Pedidos pendentes ────────────────────────────────
+# Opcional. O padrão e o mínimo aceito são 15 minutos.
+PENDING_ORDER_TTL_MINUTES=15
 
 # ─── Cron (Vercel) ─────────────────────────────────────
 CRON_SECRET=um-segredo-aleatorio-forte
@@ -423,8 +442,16 @@ CRON_SECRET=um-segredo-aleatorio-forte
 R2_ACCOUNT_ID=seu-account-id
 R2_ACCESS_KEY_ID=sua-access-key
 R2_SECRET_ACCESS_KEY=sua-secret-key
+R2_BUCKET_NAME=nome-do-bucket
+R2_PUBLIC_URL=https://imagens.sua-loja.example
+NEXT_PUBLIC_R2_PUBLIC_URL=https://imagens.sua-loja.example
 
 ```
+
+Além da conexão usada pelas consultas normais, configure `DATABASE_LISTENER_URL`
+com uma conexão PostgreSQL direta ou com o session pooler (porta 5432) para as
+notificações em tempo real. O pooler transacional não mantém a sessão necessária
+para `LISTEN`.
 
 ---
 
@@ -499,14 +526,40 @@ erDiagram
 # Gerar uma nova migração após alterar o schema
 npx drizzle-kit generate --name nome_descritivo
 
-# Aplicar alterações do schema ao banco conforme o fluxo atual do projeto
+# Aplicar o schema ao banco local/de desenvolvimento
 npx drizzle-kit push
 
 # Visualizar o banco no Drizzle Studio
 npx drizzle-kit studio
 ```
 
+### Pedidos pendentes e reserva de estoque
+
+Ao finalizar o carrinho, o sistema valida o estoque disponível dentro de uma
+transação e considera as quantidades já reservadas por outros pedidos pendentes
+que ainda estão dentro do prazo. O prazo padrão e mínimo é de **15 minutos**;
+`PENDING_ORDER_TTL_MINUTES` pode aumentá-lo, mas valores menores são ajustados
+para 15. Ao vencer, o pedido deixa de reservar estoque e não pode iniciar o
+checkout, mesmo que a rotina de cron ainda não o tenha processado.
+
+O webhook do Mercado Pago confirma o pagamento somente após consultar a API,
+validar moeda e valor e verificar a referência do pedido. A confirmação é
+idempotente, baixa o estoque disponível e registra para revisão pagamentos
+tardios ou diferenças de estoque.
+
+`GET /api/cron` exige `Authorization: Bearer <CRON_SECRET>`. A rotina consulta
+pagamentos expirados no Mercado Pago: confirma pagamentos aprovados válidos,
+mantém pagamentos ainda em andamento e cancela apenas quando não encontra
+pagamento ativo. Erros de consulta não cancelam pedidos; eles ficam para uma
+próxima execução. O cron atual da Vercel roda diariamente, portanto a reserva
+vence no prazo definido independentemente de quando a limpeza de status ocorrer.
+
 ### Notificações de pedidos em tempo real
+
+O layout persistente de `/admin` mantém uma conexão WebSocket compartilhada entre
+as navegações do painel. Novos pedidos geram um toast, atualizam a lista exibida e
+podem ser abertos diretamente pela notificação. O administrador pode marcar uma
+ou todas como lidas; a leitura é individual por usuário.
 
 Os pedidos feitos no checkout gravam o pedido e os itens em uma transação. A
 notificação administrativa é criada em seguida, em uma transação separada, para
@@ -514,6 +567,7 @@ que uma falha no sistema de notificações não impeça a finalização do pedid
 falha fica registrada no log do servidor. O PostgreSQL publica apenas o ID da
 notificação em `admin_notifications`; a tabela `notification` permanece como
 fonte persistente para sincronização, paginação e recuperação após desconexões.
+Quando o WebSocket não está saudável, o navegador usa polling HTTP como fallback.
 O PDV não gera notificações de pedidos da loja.
 
 `DATABASE_URL` pode continuar usando o pooler transacional do Supabase (porta
@@ -572,6 +626,10 @@ UPDATE "user" SET role = 'admin' WHERE email = 'seu-email@example.com';
 | `/admin/pdv` | Ponto de venda: seleção de cliente e produtos |
 | `/admin/pdv/confimation` | Confirmação da venda, pagamento, entrega e comprovante |
 
+O acesso às rotas e operações administrativas requer uma sessão autenticada com
+papel `admin`. Para promover uma conta inicial, atualize seu `role` com o script
+[ADMIN_SETUP.sql](./ADMIN_SETUP.sql).
+
 ---
 
 ## 🔌 Integrações
@@ -580,9 +638,10 @@ UPDATE "user" SET role = 'admin' WHERE email = 'seu-email@example.com';
 
 - **Recomendação: Checkout Pro.** É a solução ideal para esta loja: a API de Preferências cria o checkout hospedado pelo Mercado Pago, reduzindo o escopo de tratamento de dados de cartão pela aplicação e permitindo oferecer os meios habilitados para a conta (como Pix e cartões).
 - O checkout é iniciado em `POST /api/mercadopago/checkout`; o pedido é criado no servidor com os preços do banco de dados e seu UUID é enviado como `external_reference`.
+- A preferência de pagamento expira junto com a janela de pagamento do pedido; pedidos pagos, cancelados ou vencidos não podem iniciar um checkout novo.
 - O webhook `POST /api/mercadopago/webhook` valida a assinatura, consulta o pagamento diretamente no Mercado Pago e só então confirma o pedido e baixa o estoque. O retorno do navegador não confirma pagamento.
 - Pagamentos pendentes continuam como pendentes; pedidos só viram pagos após confirmação do webhook.
-- Cancelamento e reembolso automatizados.
+- Cancelamento e reembolso pelo Mercado Pago, além da reconciliação de pagamentos pela rotina de cron.
 
 #### Configuração e teste
 
@@ -638,7 +697,13 @@ A maneira mais simples de fazer deploy é usando a [Vercel](https://vercel.com):
 3. Configure as variáveis de ambiente, incluindo `CRON_SECRET`
 4. Deploy automático a cada push
 
-No plano Hobby, o `vercel.json` agenda `/api/cron` diariamente à meia-noite UTC para reconciliar pedidos pendentes expirados. A reconciliação pode ocorrer até cerca de 24 horas após o vencimento do pedido; para executá-la com mais frequência, use um plano Vercel que permita intervalos menores e ajuste o cron. A Vercel envia `CRON_SECRET` como token Bearer; configure o mesmo segredo nas variáveis de ambiente de produção.
+O `vercel.json` agenda `/api/cron` diariamente à meia-noite UTC para reconciliar
+pedidos pendentes expirados. A reserva de estoque e a validade do checkout vencem
+após 15 minutos por padrão, independentemente do horário dessa rotina; a
+reconciliação de status pode acontecer até cerca de 24 horas depois. Para executar
+o cron com mais frequência, use um plano Vercel que permita intervalos menores e
+ajuste o agendamento. A Vercel envia `CRON_SECRET` como token Bearer; configure o
+mesmo segredo nas variáveis de ambiente de produção.
 
 ### Outras Plataformas
 

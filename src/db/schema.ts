@@ -337,6 +337,11 @@ export const orderRefundStatus = pgEnum("order_refund_status", [
   "succeeded",
 ]);
 
+export const orderPaymentReviewStatus = pgEnum(
+  "order_payment_review_status",
+  ["not_required", "pending_review", "approved_for_fulfillment", "refunded"],
+);
+
 export const orderTable = pgTable("order", {
   id: uuid().primaryKey().defaultRandom(),
   userId: text("user_id")
@@ -364,6 +369,9 @@ export const orderTable = pgTable("order", {
   refundAttemptId: uuid("refund_attempt_id"),
   refundStartedAt: timestamp("refund_started_at"),
   refundProviderId: text("refund_provider_id"),
+  paymentReviewStatus: orderPaymentReviewStatus("payment_review_status")
+    .notNull()
+    .default("not_required"),
   status: orderStatus().notNull().default("pending"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

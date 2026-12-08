@@ -32,7 +32,7 @@ export const updateOrderStatus = async (data: UpdateOrderStatusSchema) => {
   }
 
   if (existingOrder.status === data.status) {
-    return existingOrder;
+    return;
   }
 
   if (data.status === "pending") {
@@ -79,7 +79,7 @@ export const updateOrderStatus = async (data: UpdateOrderStatusSchema) => {
           eq(orderTable.status, "pending"),
         ),
       )
-      .returning();
+      .returning({ id: orderTable.id });
 
     if (!updatedOrder) {
       throw new Error(
@@ -88,17 +88,8 @@ export const updateOrderStatus = async (data: UpdateOrderStatusSchema) => {
     }
 
     revalidateOrderPages();
-    return updatedOrder;
-  }
-
-  const updatedOrder = await db.query.orderTable.findFirst({
-    where: (order, { eq }) => eq(order.id, data.orderId),
-  });
-
-  if (!updatedOrder) {
-    throw new Error("Pedido não encontrado após a atualização");
+    return;
   }
 
   revalidateOrderPages();
-  return updatedOrder;
 };

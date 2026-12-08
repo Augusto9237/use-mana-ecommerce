@@ -1,9 +1,10 @@
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
   cartItemTable,
   cartTable,
+  notificationTable,
   orderItemTable,
   orderTable,
   productVariantTable,
@@ -20,7 +21,8 @@ export type MarkOrderAsPaidResult = {
 /**
  * Confirma o pagamento de um pedido de forma idempotente: marca como pago, baixa o estoque
  * do tamanho comprado e remove do carrinho apenas o que foi comprado. Tudo numa transação.
- * Usada pelo webhook e pela varredura de pedidos expirados.
+ * Pagamentos aprovados após o cancelamento também exigem revisão manual no admin.
+ * Usada pelo webhook, pela varredura de pedidos expirados e pela ação administrativa.
  */
 export async function markOrderAsPaid(
   orderId: string,
@@ -32,6 +34,8 @@ export async function markOrderAsPaid(
         id: orderTable.id,
         status: orderTable.status,
         userId: orderTable.userId,
+        recipientName: orderTable.recipientName,
+        totalPriceInCents: orderTable.totalPriceInCents,
       })
       .from(orderTable)
       .where(eq(orderTable.id, orderId))
@@ -49,7 +53,13 @@ export async function markOrderAsPaid(
 
     await tx
       .update(orderTable)
-      .set({ status: "paid", paymentId: String(paymentId) })
+      .set({
+        status: "paid",
+        paymentId: String(paymentId),
+        ...(existingOrder.status === "canceled"
+          ? { paymentReviewStatus: "pending_review" as const }
+          : {}),
+      })
       .where(eq(orderTable.id, orderId));
 
     const items = await tx
@@ -170,6 +180,32 @@ export async function markOrderAsPaid(
       console.log(
         `Cart cleared for user ${existingOrder.userId} after payment confirmation of order ${orderId}.`,
       );
+    }
+
+    if (existingOrder.status === "canceled") {
+      const [notification] = await tx
+        .insert(notificationTable)
+        .values({
+          type: "order.late_payment_review",
+          title: "Pagamento aprovado após cancelamento",
+          message: `O pedido #${orderId.slice(0, 8)} foi pago após o cancelamento. Decida entre liberar para expedição ou reembolsar.`,
+          data: {
+            orderId,
+            recipientName: existingOrder.recipientName,
+            totalPriceInCents: existingOrder.totalPriceInCents,
+          },
+          eventKey: `order.late_payment_review:${orderId}:${paymentId}`,
+          targetRole: "admin",
+          createdAt: sql`clock_timestamp()`,
+        })
+        .onConflictDoNothing({ target: notificationTable.eventKey })
+        .returning({ id: notificationTable.id });
+
+      if (notification) {
+        await tx.execute(
+          sql`select pg_notify('admin_notifications', ${notification.id})`,
+        );
+      }
     }
 
     return { alreadyPaid: false, stockShortfall, previousStatus: existingOrder.status };

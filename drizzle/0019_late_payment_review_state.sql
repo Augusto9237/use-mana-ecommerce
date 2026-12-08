@@ -1,0 +1,2 @@
+CREATE TYPE "public"."order_payment_review_status" AS ENUM('not_required', 'pending_review', 'approved_for_fulfillment', 'refunded');--> statement-breakpoint
+ALTER TABLE "order" ADD COLUMN "payment_review_status" "order_payment_review_status" DEFAULT 'not_required' NOT NULL;

@@ -1,7 +1,7 @@
 "use client";
 
-import { EllipsisVertical } from "lucide-react";
 import type { InferModel } from "drizzle-orm";
+import { EllipsisVertical } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -11,16 +11,44 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { orderItemTable, orderTable, productTable, productVariantTable, userTable } from "@/db/schema";
+
+import { AlertDeleteOrder } from "./alert-delete-order";
 import { DeliveryDialog } from "./delivery-dialog";
 import { OrderDetailsDialog } from "./order-details-dialog";
-import { AlertDeleteOrder } from "./alert-delete-order";
 
-type OrderWithRelations = InferModel<typeof orderTable> & {
-    user: InferModel<typeof userTable>;
+type OrderWithRelations = Pick<
+    InferModel<typeof orderTable>,
+    | "id"
+    | "userId"
+    | "recipientName"
+    | "street"
+    | "number"
+    | "complement"
+    | "city"
+    | "state"
+    | "neighborhood"
+    | "zipCode"
+    | "country"
+    | "phone"
+    | "email"
+    | "cpfOrCnpj"
+    | "totalPriceInCents"
+    | "shippingFeeInCents"
+    | "status"
+    | "paymentReviewStatus"
+    | "createdAt"
+  > & {
+    user: Pick<InferModel<typeof userTable>, "name" | "email">;
     items: Array<
-        InferModel<typeof orderItemTable> & {
-            productVariant: InferModel<typeof productVariantTable> & {
-                product: InferModel<typeof productTable>;
+        Pick<
+            InferModel<typeof orderItemTable>,
+            "id" | "quantity" | "priceInCents" | "size"
+        > & {
+            productVariant: Pick<
+                InferModel<typeof productVariantTable>,
+                "id" | "name" | "imageUrl" | "priceInCents"
+            > & {
+                product: Pick<InferModel<typeof productTable>, "name">;
             };
         }
     >;

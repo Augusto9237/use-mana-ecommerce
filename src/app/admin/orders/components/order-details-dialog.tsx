@@ -1,20 +1,34 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
-import Image from "next/image";
-import { toast } from "sonner";
 import {
   Calendar,
   CreditCard,
-  Hash,
+  Eye,
+  Mail,
   MapPin,
   Package,
   Phone,
   User,
-  Mail,
-  Eye,
 } from "lucide-react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import React, { useState, useTransition } from "react";
+import { toast } from "sonner";
 
+import { approveLatePaymentForFulfillment } from "@/actions/approve-late-payment-review";
+import { updateOrderStatus } from "@/actions/update-order-status";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -23,12 +37,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import { formatCentsToBRL } from "@/helpers/money";
-import { updateOrderStatus } from "@/actions/update-order-status";
 
 interface OrderDetailsDialogProps {
   order: {
@@ -49,6 +60,11 @@ interface OrderDetailsDialogProps {
     totalPriceInCents: number;
     shippingFeeInCents: number;
     status: "pending" | "paid" | "canceled";
+    paymentReviewStatus:
+      | "not_required"
+      | "pending_review"
+      | "approved_for_fulfillment"
+      | "refunded";
     createdAt: Date;
     user: {
       name: string;
@@ -79,17 +95,26 @@ export function OrderDetailsDialog({
 }: OrderDetailsDialogProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [refundConfirmationOpen, setRefundConfirmationOpen] = useState(false);
+  const router = useRouter();
 
-  const handleStatusChange = (newStatus: "pending" | "paid" | "canceled") => {
+  const handleReviewDecision = (decision: "approve" | "refund") => {
     startTransition(async () => {
       try {
-        await updateOrderStatus({
-          orderId: order.id,
-          status: newStatus,
-        });
-        toast.success("Status do pedido atualizado com sucesso!");
+        if (decision === "approve") {
+          await approveLatePaymentForFulfillment(order.id);
+          toast.success("Pedido liberado para expedição.");
+        } else {
+          await updateOrderStatus({ orderId: order.id, status: "canceled" });
+          toast.success("Reembolso processado e pedido cancelado.");
+        }
+        setRefundConfirmationOpen(false);
+        router.refresh();
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Erro ao atualizar status";
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Não foi possível atualizar a análise.";
         toast.error(message);
       }
     });
@@ -123,6 +148,64 @@ export function OrderDetailsDialog({
             </div>
           </div>
         </DialogHeader>
+
+        {order.paymentReviewStatus === "pending_review" && (
+          <section
+            role="alert"
+            className="mx-6 rounded-lg border border-destructive/50 bg-destructive/5 p-4"
+          >
+            <h3 className="font-semibold text-destructive">
+              Pagamento tardio — análise obrigatória
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              O pagamento foi aprovado após o cancelamento. O pedido está
+              bloqueado para expedição até você liberar o atendimento ou
+              solicitar o reembolso.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                disabled={isPending}
+                onClick={() => handleReviewDecision("approve")}
+              >
+                Liberar para expedição
+              </Button>
+              <AlertDialog
+                open={refundConfirmationOpen}
+                onOpenChange={setRefundConfirmationOpen}
+              >
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" disabled={isPending}>
+                    Reembolsar pedido
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Reembolsar pedido?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      O Mercado Pago receberá uma solicitação de reembolso
+                      integral. O pedido será cancelado após a confirmação.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel disabled={isPending}>
+                      Voltar
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                      variant="destructive"
+                      disabled={isPending}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        handleReviewDecision("refund");
+                      }}
+                    >
+                      Confirmar reembolso
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </section>
+        )}
 
         <ScrollArea className="flex-1 min-h-0 px-6">
           <div className="flex flex-col gap-6">

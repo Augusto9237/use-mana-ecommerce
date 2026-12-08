@@ -51,7 +51,10 @@ export const cancelOrder = async (orderId: string) => {
         eq(orderTable.status, "pending"),
       ),
     )
-    .returning();
+    .returning({
+      id: orderTable.id,
+      status: orderTable.status,
+    });
 
   if (!updatedOrder) {
     const currentOrder = await db.query.orderTable.findFirst({

@@ -26,9 +26,9 @@ export function OrderNotifications({
 }: OrderNotificationsProps) {
   const notificationLabel =
     unreadCount === 1
-      ? "Notificações, 1 pedido novo"
+      ? "Notificações, 1 item não lido"
       : unreadCount > 1
-        ? `Notificações, ${unreadCount} pedidos novos`
+        ? `Notificações, ${unreadCount} itens não lidos`
         : "Notificações";
 
   const handleMarkRead = (notificationId: string) => {
@@ -101,6 +101,11 @@ export function OrderNotifications({
                   {notification.data.recipientName} ·{" "}
                   {formatCentsToBRL(notification.data.totalPriceInCents)}
                 </span>
+                {notification.type === "order.late_payment_review" && (
+                  <span className="text-xs text-destructive">
+                    {notification.message}
+                  </span>
+                )}
                 <span className="text-xs text-muted-foreground">
                   {new Date(notification.createdAt).toLocaleString("pt-BR", {
                     dateStyle: "short",

@@ -1,6 +1,5 @@
 import { and, count, eq, gte, ilike, lt, or } from "drizzle-orm";
 import { CircleCheck, CircleX, LoaderCircle } from "lucide-react";
-import { headers } from "next/headers";
 
 import { AdminLayout } from "@/components/admin/admin-layout";
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +23,6 @@ import {
 import { db } from "@/db";
 import { orderTable } from "@/db/schema";
 import { formatCentsToBRL } from "@/helpers/money";
-import { auth } from "@/lib/auth";
 
 import { OrderActionsDropdown } from "./components/order-actions-dropdown";
 import { OrderFilters } from "./components/order-filters";
@@ -94,13 +92,55 @@ export default async function AdminOrdersPage(props: {
     where: whereClause,
     limit,
     offset,
+    columns: {
+      id: true,
+      userId: true,
+      recipientName: true,
+      street: true,
+      number: true,
+      complement: true,
+      city: true,
+      state: true,
+      neighborhood: true,
+      zipCode: true,
+      country: true,
+      phone: true,
+      email: true,
+      cpfOrCnpj: true,
+      totalPriceInCents: true,
+      shippingFeeInCents: true,
+      status: true,
+      paymentReviewStatus: true,
+      createdAt: true,
+    },
     with: {
-      user: true,
+      user: {
+        columns: {
+          name: true,
+          email: true,
+        },
+      },
       items: {
+        columns: {
+          id: true,
+          quantity: true,
+          priceInCents: true,
+          size: true,
+        },
         with: {
           productVariant: {
+            columns: {
+              id: true,
+              name: true,
+              imageUrl: true,
+              priceInCents: true,
+            },
             with: {
-              product: true,
+              product: {
+                columns: {
+                  name: true,
+                },
+              },
             },
           },
         },
@@ -232,7 +272,22 @@ export default async function AdminOrdersPage(props: {
                           minute: "2-digit",
                         })}
                       </TableCell>
-                      <TableCell>{getStatusBadge(order.status)}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-col items-start gap-1">
+                          {getStatusBadge(order.status)}
+                          {order.paymentReviewStatus === "pending_review" && (
+                            <Badge variant="destructive">
+                              Revisão necessária
+                            </Badge>
+                          )}
+                          {order.paymentReviewStatus ===
+                            "approved_for_fulfillment" && (
+                            <Badge variant="outline">
+                              Liberado para expedição
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell className="text-right font-medium tabular-nums">
                         {formatCentsToBRL(order.totalPriceInCents)}
                       </TableCell>

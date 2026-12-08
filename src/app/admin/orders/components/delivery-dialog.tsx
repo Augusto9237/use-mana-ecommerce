@@ -27,6 +27,11 @@ interface DeliveryDialogProps {
     country: string | null;
     phone: string | null;
     shippingFeeInCents: number;
+    paymentReviewStatus:
+      | "not_required"
+      | "pending_review"
+      | "approved_for_fulfillment"
+      | "refunded";
   };
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -36,9 +41,17 @@ export function DeliveryDialog({ order }: DeliveryDialogProps) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost" className="justify-start gap-2">
+        <Button
+          variant="ghost"
+          className="justify-start gap-2"
+          disabled={order.paymentReviewStatus === "pending_review"}
+        >
           <Car className="size-4 text-muted-foreground" />
-          <span>Entrega</span>
+          <span>
+            {order.paymentReviewStatus === "pending_review"
+              ? "Entrega bloqueada"
+              : "Entrega"}
+          </span>
         </Button>
       </DialogTrigger>
       <DialogContent>

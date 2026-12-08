@@ -220,13 +220,13 @@ export function useOrderNotifications(userId: string | null) {
       return;
     }
 
-    let hasNewOrder = false;
+    let shouldRefreshOrders = false;
     for (const notification of query.data.notifications) {
       if (seenNotificationIds.current.has(notification.id)) continue;
       seenNotificationIds.current.add(notification.id);
 
       if (notification.type === "order.created") {
-        hasNewOrder = true;
+        shouldRefreshOrders = true;
         toast.info(notification.title, {
           description: `${notification.data.recipientName} · ${formatCentsToBRL(notification.data.totalPriceInCents)}`,
           action: {
@@ -237,10 +237,22 @@ export function useOrderNotifications(userId: string | null) {
               ),
           },
         });
+      } else if (notification.type === "order.late_payment_review") {
+        shouldRefreshOrders = true;
+        toast.error(notification.title, {
+          description: notification.message,
+          action: {
+              label: "Revisar pedido",
+              onClick: () =>
+                router.push(
+                  `/admin/orders?search=${encodeURIComponent(notification.data.orderId)}`,
+                ),
+          },
+        });
       }
     }
 
-    if (hasNewOrder) {
+    if (shouldRefreshOrders) {
       router.refresh();
     }
 

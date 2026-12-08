@@ -139,6 +139,7 @@ const completeRefund = async (
         refundStatus: orderTable.refundStatus,
         refundIdempotencyKey: orderTable.refundIdempotencyKey,
         refundProviderId: orderTable.refundProviderId,
+        paymentReviewStatus: orderTable.paymentReviewStatus,
       })
       .from(orderTable)
       .where(eq(orderTable.id, orderId))
@@ -162,6 +163,10 @@ const completeRefund = async (
         status: "canceled",
         refundStatus: "succeeded",
         refundProviderId: refundId,
+        paymentReviewStatus:
+          order.paymentReviewStatus === "not_required"
+            ? "not_required"
+            : "refunded",
       })
       .where(eq(orderTable.id, orderId))
       .returning({ id: orderTable.id });

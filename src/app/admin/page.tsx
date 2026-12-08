@@ -80,9 +80,41 @@ export default async function AdminPage(props: {
   const totalProducts = await db.query.productTable.findMany();
   const totalOrders = await db.query.orderTable.findMany({
     where: orderDateFilter,
+    columns: {
+      id: true,
+      userId: true,
+      recipientName: true,
+      street: true,
+      number: true,
+      complement: true,
+      city: true,
+      state: true,
+      neighborhood: true,
+      zipCode: true,
+      country: true,
+      phone: true,
+      email: true,
+      cpfOrCnpj: true,
+      totalPriceInCents: true,
+      shippingFeeInCents: true,
+      status: true,
+      paymentReviewStatus: true,
+      createdAt: true,
+    },
     with: {
-      user: true,
+      user: {
+        columns: {
+          name: true,
+          email: true,
+        },
+      },
       items: {
+        columns: {
+          id: true,
+          quantity: true,
+          priceInCents: true,
+          size: true,
+        },
         with: {
           productVariant: {
             columns: {
@@ -291,12 +323,21 @@ export default async function AdminPage(props: {
                                 minute: "2-digit",
                               })}
                             </TableCell>
-                            <TableCell>{getStatusBadge(order.status)}</TableCell>
+                            <TableCell>
+                              <div className="flex flex-col items-start gap-1">
+                                {getStatusBadge(order.status)}
+                                {order.paymentReviewStatus === "pending_review" && (
+                                  <Badge variant="destructive">
+                                    Revisão necessária
+                                  </Badge>
+                                )}
+                              </div>
+                            </TableCell>
                             <TableCell className="text-right font-medium tabular-nums">
                               {formatCentsToBRL(order.totalPriceInCents)}
                             </TableCell>
                             <TableCell className="justify-end items-end text-right pr-4 flex">
-                              <OrderActionsDropdown order={order as any} />
+                              <OrderActionsDropdown order={order} />
                             </TableCell>
                           </TableRow>
                         ))

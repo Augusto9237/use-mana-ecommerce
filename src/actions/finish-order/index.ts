@@ -41,6 +41,9 @@ export const finishOrder = async (data?: FinishOrderSchema) => {
   if (!cart) {
     throw new Error("Cart not found");
   }
+  if (cart.items.length === 0) {
+    throw new Error("O carrinho está vazio.");
+  }
   if (!cart.shippingAddress) {
     throw new Error("Shipping address not found");
   }

@@ -1,5 +1,5 @@
 import { and, count, gte, lt } from "drizzle-orm";
-import { Boxes, CircleCheck, CircleX, DollarSign, LoaderCircle, ReceiptText, Users } from "lucide-react";
+import { Boxes, ChevronRight, CircleCheck, CircleX, DollarSign, LoaderCircle, ReceiptText, Users } from "lucide-react";
 import { headers } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
@@ -244,11 +244,14 @@ export default async function AdminPage(props: {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
             <Card>
-              <CardHeader className="flex justify-between items-center">
+              <CardHeader className="flex justify-between items-center px-5 py-0">
                 <CardTitle>Últimos Pedidos</CardTitle>
 
                 <Link href={"/admin/orders"}>
-                  <span className="text-sm text-muted-foreground hover:underline hover:text-foreground">Ver todos</span>
+                 <Button variant="link" size="sm" className="text-sm">
+                    Ver todos
+                    <ChevronRight/>
+                  </Button>
                 </Link>
               </CardHeader>
               <CardContent className="p-0">

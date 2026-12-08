@@ -27,7 +27,7 @@ export function OrderPeriodFilter() {
       type="month"
       value={month}
       onChange={(event) => handleMonthChange(event.target.value)}
-      className="w-full md:w-[180px]"
+      className="w-full bg-border md:w-[180px] dark:text-white dark:[&::-webkit-calendar-picker-indicator]:invert"
     />
   );
 }

@@ -1,8 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 
 import { db } from "@/db";
 import { orderTable } from "@/db/schema";
@@ -32,13 +32,43 @@ export const cancelOrder = async (orderId: string) => {
     throw new Error("Pedido não encontrado");
   }
 
+  if (existingOrder.status === "paid") {
+    throw new Error(
+      "Pedidos pagos devem ser cancelados pelo fluxo de reembolso.",
+    );
+  }
+
+  if (existingOrder.status !== "pending") {
+    throw new Error("Somente pedidos pendentes podem ser cancelados.");
+  }
+
   const [updatedOrder] = await db
     .update(orderTable)
-    .set({
-      status: "canceled",
-    })
-    .where(eq(orderTable.id, orderId))
+    .set({ status: "canceled" })
+    .where(
+      and(
+        eq(orderTable.id, orderId),
+        eq(orderTable.status, "pending"),
+      ),
+    )
     .returning();
+
+  if (!updatedOrder) {
+    const currentOrder = await db.query.orderTable.findFirst({
+      where: (order, { eq }) => eq(order.id, orderId),
+      columns: { status: true },
+    });
+
+    if (currentOrder?.status === "paid") {
+      throw new Error(
+        "Pedidos pagos devem ser cancelados pelo fluxo de reembolso.",
+      );
+    }
+
+    throw new Error(
+      "Somente pedidos pendentes podem ser cancelados. Atualize a página e tente novamente.",
+    );
+  }
 
   revalidatePath("/admin/orders");
   revalidatePath("/admin/order");

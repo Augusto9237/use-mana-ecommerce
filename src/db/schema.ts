@@ -331,6 +331,12 @@ export const orderStatus = pgEnum("order_status", [
   "canceled",
 ]);
 
+export const orderRefundStatus = pgEnum("order_refund_status", [
+  "processing",
+  "failed",
+  "succeeded",
+]);
+
 export const orderTable = pgTable("order", {
   id: uuid().primaryKey().defaultRandom(),
   userId: text("user_id")
@@ -353,6 +359,11 @@ export const orderTable = pgTable("order", {
   totalPriceInCents: integer("total_price_in_cents").notNull(),
   shippingFeeInCents: integer("shipping_fee_in_cents").notNull().default(0),
   paymentId: text("payment_id").unique(),
+  refundStatus: orderRefundStatus("refund_status"),
+  refundIdempotencyKey: uuid("refund_idempotency_key").unique(),
+  refundAttemptId: uuid("refund_attempt_id"),
+  refundStartedAt: timestamp("refund_started_at"),
+  refundProviderId: text("refund_provider_id"),
   status: orderStatus().notNull().default("pending"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

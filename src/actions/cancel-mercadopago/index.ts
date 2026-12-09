@@ -1,18 +1,19 @@
 "use server";
 
-import { headers } from "next/headers";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
+import { Payment } from "mercadopago";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 
 import { db } from "@/db";
 import { orderTable } from "@/db/schema";
 import { auth } from "@/lib/auth";
-import { Payment } from "mercadopago";
-import {
-  cancelCheckoutPaymentSchema,
-  CancelCheckoutPaymentSchema,
-} from "./schema";
 import { client } from "@/lib/mercadopago";
+
+import {
+  CancelCheckoutPaymentSchema,
+  cancelCheckoutPaymentSchema,
+} from "./schema";
 
 type UserWithRole = { role?: string };
 
@@ -85,7 +86,10 @@ export const cancelCheckoutPayment = async (
       id: paymentId,
     });
 
-    await db.update(orderTable).set({ status: "canceled" }).where(eq(orderTable.id, orderId));
+    await db
+      .update(orderTable)
+      .set({ status: "canceled", canceledAt: sql`clock_timestamp()` })
+      .where(eq(orderTable.id, orderId));
 
     revalidatePath("/admin/orders");
     revalidatePath("/my-orders");

@@ -698,12 +698,15 @@ A maneira mais simples de fazer deploy é usando a [Vercel](https://vercel.com):
 4. Deploy automático a cada push
 
 O `vercel.json` agenda `/api/cron` diariamente à meia-noite UTC para reconciliar
-pedidos pendentes expirados. A reserva de estoque e a validade do checkout vencem
-após 15 minutos por padrão, independentemente do horário dessa rotina; a
-reconciliação de status pode acontecer até cerca de 24 horas depois. Para executar
-o cron com mais frequência, use um plano Vercel que permita intervalos menores e
-ajuste o agendamento. A Vercel envia `CRON_SECRET` como token Bearer; configure o
-mesmo segredo nas variáveis de ambiente de produção.
+pedidos pendentes expirados e verificar novamente pedidos cancelados nas últimas
+48 horas que ainda não têm pagamento registrado. Se encontrar um pagamento
+aprovado com valor e moeda correspondentes, o sistema recupera o pedido como
+pago, baixa o estoque e exige revisão administrativa antes da expedição. A
+checagem dos cancelados é repetida no máximo a cada 20 horas. A reserva de
+estoque e a validade do checkout vencem após 15 minutos por padrão,
+independentemente do horário da rotina. Para executar o cron com mais frequência,
+ajuste o agendamento conforme o plano Vercel. A Vercel envia `CRON_SECRET` como
+token Bearer; configure o mesmo segredo nas variáveis de ambiente de produção.
 
 ### Outras Plataformas
 

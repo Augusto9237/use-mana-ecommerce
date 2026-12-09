@@ -1,10 +1,11 @@
-import { db } from "@/db";
-import { orderTable } from "@/db/schema";
-import { auth } from "@/lib/auth";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+
+import { db } from "@/db";
+import { orderTable } from "@/db/schema";
+import { auth } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
   const session = await auth.api.getSession({
@@ -48,7 +49,7 @@ export async function GET(req: NextRequest) {
   if (order.status === "pending") {
     const [canceledOrder] = await db
       .update(orderTable)
-      .set({ status: "canceled" })
+      .set({ status: "canceled", canceledAt: sql`clock_timestamp()` })
       .where(
         and(
           eq(orderTable.id, order.id),

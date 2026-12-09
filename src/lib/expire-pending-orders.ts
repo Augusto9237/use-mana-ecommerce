@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -12,6 +12,8 @@ import { getExpiredOrderPaymentDisposition } from "./refund-policy";
 const LOG = "[expire-orders]";
 const DEFAULT_BATCH_SIZE = 100;
 const MP_SEARCH_TIMEOUT_MS = 8_000;
+const CANCELED_ORDER_RECONCILIATION_WINDOW_HOURS = 48;
+const CANCELED_ORDER_RECHECK_INTERVAL_HOURS = 20;
 
 export type PaymentSnapshot = {
   id: number | string;
@@ -63,16 +65,34 @@ export async function findPaymentsByExternalReference(
 export async function cancelPendingOrder(orderId: string): Promise<boolean> {
   const [row] = await db
     .update(orderTable)
-    .set({ status: "canceled" })
+    .set({
+      status: "canceled",
+      canceledAt: sql`clock_timestamp()`,
+      latePaymentCheckedAt: sql`clock_timestamp()`,
+    })
     .where(and(eq(orderTable.id, orderId), eq(orderTable.status, "pending")))
     .returning({ id: orderTable.id });
 
   return Boolean(row);
 }
 
+async function markCanceledOrderPaymentChecked(orderId: string): Promise<void> {
+  await db
+    .update(orderTable)
+    .set({ latePaymentCheckedAt: sql`clock_timestamp()` })
+    .where(
+      and(
+        eq(orderTable.id, orderId),
+        eq(orderTable.status, "canceled"),
+        isNull(orderTable.paymentId),
+      ),
+    );
+}
+
 export type ExpirePendingOrdersSummary = {
   examined: number;
   paid: number;
+  latePaymentRecovered: number;
   canceled: number;
   waitingPayment: number;
   needsReview: number;
@@ -80,11 +100,13 @@ export type ExpirePendingOrdersSummary = {
 };
 
 /**
- * Varre pedidos pendentes cujo prazo venceu e, para cada um, pergunta ao Mercado Pago:
+ * Reconcilia pedidos pendentes expirados e revisita cancelamentos recentes:
  *  - há pagamento aprovado   -> confirma o pedido (webhook perdido), se valor e moeda baterem;
  *  - há pagamento em andamento (ex.: Pix aguardando) -> não mexe;
  *  - nenhum pagamento vivo   -> cancela;
+ *  - status financeiro desconhecido -> mantém o pedido para revisão;
  *  - não conseguiu consultar -> NÃO cancela (nunca cancelar sem confirmação).
+ * Pagamentos aprovados após o cancelamento são recuperados e exigem revisão administrativa.
  * É segura para rodar mais de uma vez e em paralelo com o webhook.
  */
 export async function expirePendingOrders(options: {
@@ -94,41 +116,97 @@ export async function expirePendingOrders(options: {
   const summary: ExpirePendingOrdersSummary = {
     examined: 0,
     paid: 0,
+    latePaymentRecovered: 0,
     canceled: 0,
     waitingPayment: 0,
     needsReview: 0,
     failed: 0,
   };
 
+  const batchSize = options.batchSize ?? DEFAULT_BATCH_SIZE;
   const staleOrders = await db
-    .select({ id: orderTable.id, totalPriceInCents: orderTable.totalPriceInCents })
+    .select({
+      id: orderTable.id,
+      totalPriceInCents: orderTable.totalPriceInCents,
+      status: orderTable.status,
+    })
     .from(orderTable)
     .where(and(eq(orderTable.status, "pending"), pendingOrderExpiredSql()))
     .orderBy(asc(orderTable.createdAt))
-    .limit(options.batchSize ?? DEFAULT_BATCH_SIZE);
+    .limit(batchSize);
 
-  for (const order of staleOrders) {
+  const canceledOrders = await db
+    .select({
+      id: orderTable.id,
+      totalPriceInCents: orderTable.totalPriceInCents,
+      status: orderTable.status,
+    })
+    .from(orderTable)
+    .where(
+      and(
+        eq(orderTable.status, "canceled"),
+        isNull(orderTable.paymentId),
+        sql`${orderTable.canceledAt} >= now() - (${CANCELED_ORDER_RECONCILIATION_WINDOW_HOURS}::int * interval '1 hour')`,
+        or(
+          isNull(orderTable.latePaymentCheckedAt),
+          sql`${orderTable.latePaymentCheckedAt} <= now() - (${CANCELED_ORDER_RECHECK_INTERVAL_HOURS}::int * interval '1 hour')`,
+        ),
+      ),
+    )
+    .orderBy(
+      sql`${orderTable.latePaymentCheckedAt} asc nulls first`,
+      asc(orderTable.canceledAt),
+    )
+    .limit(batchSize);
+
+  const ordersToReconcile: (typeof staleOrders)[number][] = [];
+  for (
+    let index = 0;
+    ordersToReconcile.length < batchSize &&
+    (index < staleOrders.length || index < canceledOrders.length);
+    index++
+  ) {
+    const canceledOrder = canceledOrders[index];
+    if (canceledOrder) ordersToReconcile.push(canceledOrder);
+
+    const pendingOrder = staleOrders[index];
+    if (pendingOrder && ordersToReconcile.length < batchSize) {
+      ordersToReconcile.push(pendingOrder);
+    }
+  }
+
+  for (const order of ordersToReconcile) {
     summary.examined++;
 
     try {
       const payments = await options.findPayments(order.id);
-
       const approved = payments.find((payment) => payment.status === "approved");
+
       if (approved) {
         const match = checkPaymentMatchesOrder(approved, order);
         if (!match.ok) {
           summary.needsReview++;
+          if (order.status === "canceled") {
+            await markCanceledOrderPaymentChecked(order.id);
+          }
           console.error(
-            `${LOG}[REVIEW] Approved payment ${approved.id} does not match order ${order.id} (${match.reason}): ${match.detail}. Order left pending.`,
+            `${LOG}[REVIEW] Approved payment ${approved.id} does not match ${order.status} order ${order.id} (${match.reason}): ${match.detail}.`,
           );
           continue;
         }
 
         const result = await markOrderAsPaid(order.id, approved.id);
-        summary.paid++;
-        console.warn(
-          `${LOG} Order ${order.id} confirmed as paid by reconciliation (payment ${approved.id}); the webhook had not arrived.`,
-        );
+        if (!result.alreadyPaid) {
+          summary.paid++;
+          if (result.previousStatus === "canceled") {
+            summary.latePaymentRecovered++;
+          }
+          console.warn(
+            result.previousStatus === "canceled"
+              ? `${LOG} Late approved payment ${approved.id} recovered for canceled order ${order.id}; the order requires fulfillment review.`
+              : `${LOG} Order ${order.id} confirmed as paid by reconciliation (payment ${approved.id}); the webhook had not arrived.`,
+          );
+        }
         if (result.stockShortfall > 0) {
           console.error(
             `${LOG}[REVIEW] Order ${order.id} was paid with insufficient stock (${result.stockShortfall} unit(s) short).`,
@@ -140,25 +218,29 @@ export async function expirePendingOrders(options: {
       const disposition = getExpiredOrderPaymentDisposition(
         payments.map((payment) => payment.status),
       );
+
       if (disposition === "wait") {
         summary.waitingPayment++;
-        continue;
-      }
-
-      if (disposition === "review") {
+      } else if (disposition === "review") {
         summary.needsReview++;
         console.error(
-          `${LOG}[REVIEW] Order ${order.id} has an unrecognized or financially ambiguous payment status (${payments.map((payment) => payment.status).join(", ")}); leaving it pending.`,
+          `${LOG}[REVIEW] Order ${order.id} has an unrecognized or financially ambiguous payment status (${payments.map((payment) => payment.status).join(", ")}).`,
         );
-        continue;
+      } else if (order.status === "pending") {
+        if (await cancelPendingOrder(order.id)) {
+          summary.canceled++;
+        }
       }
 
-      if (await cancelPendingOrder(order.id)) {
-        summary.canceled++;
+      if (order.status === "canceled") {
+        await markCanceledOrderPaymentChecked(order.id);
       }
     } catch (error) {
       summary.failed++;
-      console.error(`${LOG} Failed to process order ${order.id}; it will be retried on the next run:`, error);
+      console.error(
+        `${LOG} Failed to reconcile order ${order.id}; it will be retried on the next run:`,
+        error,
+      );
     }
   }
 

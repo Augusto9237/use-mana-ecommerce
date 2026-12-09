@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Payment, PaymentRefund } from "mercadopago";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -180,6 +180,7 @@ const completeRefund = async (
       .update(orderTable)
       .set({
         status: "canceled",
+        canceledAt: sql`clock_timestamp()`,
         refundStatus: "succeeded",
         refundProviderId: refundId,
         paymentReviewStatus:

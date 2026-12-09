@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
@@ -44,7 +44,7 @@ export const cancelOrder = async (orderId: string) => {
 
   const [updatedOrder] = await db
     .update(orderTable)
-    .set({ status: "canceled" })
+    .set({ status: "canceled", canceledAt: sql`clock_timestamp()` })
     .where(
       and(
         eq(orderTable.id, orderId),

@@ -394,6 +394,8 @@ export const orderTable = pgTable("order", {
     .notNull()
     .default([]),
   status: orderStatus().notNull().default("pending"),
+  canceledAt: timestamp("canceled_at"),
+  latePaymentCheckedAt: timestamp("late_payment_checked_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

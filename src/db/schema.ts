@@ -334,6 +334,7 @@ export const orderStatus = pgEnum("order_status", [
 export const orderRefundStatus = pgEnum("order_refund_status", [
   "processing",
   "failed",
+  "unknown",
   "succeeded",
 ]);
 
@@ -341,6 +342,18 @@ export const orderPaymentReviewStatus = pgEnum(
   "order_payment_review_status",
   ["not_required", "pending_review", "approved_for_fulfillment", "refunded"],
 );
+
+export const orderStockReviewStatus = pgEnum("order_stock_review_status", [
+  "not_required",
+  "insufficient_stock",
+  "resolved",
+]);
+
+export type OrderStockShortfallItem = {
+  productVariantId: string;
+  size: string | null;
+  quantity: number;
+};
 
 export const orderTable = pgTable("order", {
   id: uuid().primaryKey().defaultRandom(),
@@ -372,6 +385,14 @@ export const orderTable = pgTable("order", {
   paymentReviewStatus: orderPaymentReviewStatus("payment_review_status")
     .notNull()
     .default("not_required"),
+  stockReviewStatus: orderStockReviewStatus("stock_review_status")
+    .notNull()
+    .default("not_required"),
+  stockShortfall: integer("stock_shortfall").notNull().default(0),
+  stockShortfallItems: jsonb("stock_shortfall_items")
+    .$type<OrderStockShortfallItem[]>()
+    .notNull()
+    .default([]),
   status: orderStatus().notNull().default("pending"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

@@ -65,6 +65,14 @@ interface OrderDetailsDialogProps {
       | "pending_review"
       | "approved_for_fulfillment"
       | "refunded";
+    refundStatus: "processing" | "failed" | "unknown" | "succeeded" | null;
+    stockReviewStatus: "not_required" | "insufficient_stock" | "resolved";
+    stockShortfall: number;
+    stockShortfallItems: Array<{
+      productVariantId: string;
+      size: string | null;
+      quantity: number;
+    }>;
     createdAt: Date;
     user: {
       name: string;
@@ -106,7 +114,11 @@ export function OrderDetailsDialog({
           toast.success("Pedido liberado para expedição.");
         } else {
           await updateOrderStatus({ orderId: order.id, status: "canceled" });
-          toast.success("Reembolso processado e pedido cancelado.");
+          toast.success(
+            order.refundStatus === "unknown"
+              ? "Reconciliação do reembolso concluída."
+              : "Reembolso processado e pedido cancelado.",
+          );
         }
         setRefundConfirmationOpen(false);
         router.refresh();
@@ -162,28 +174,53 @@ export function OrderDetailsDialog({
               bloqueado para expedição até você liberar o atendimento ou
               solicitar o reembolso.
             </p>
+            {order.stockReviewStatus === "insufficient_stock" && (
+              <StockShortfallDetails order={order} />
+            )}
             <div className="mt-4 flex flex-wrap gap-2">
-              <Button
-                disabled={isPending}
-                onClick={() => handleReviewDecision("approve")}
-              >
-                Liberar para expedição
-              </Button>
+              {order.refundStatus !== "unknown" &&
+                order.refundStatus !== "processing" &&
+                order.refundStatus !== "succeeded" && (
+                  <Button
+                    disabled={isPending}
+                    onClick={() => handleReviewDecision("approve")}
+                  >
+                    {order.stockReviewStatus === "insufficient_stock"
+                      ? "Confirmar estoque reposto e liberar"
+                      : "Liberar para expedição"}
+                  </Button>
+                )}
               <AlertDialog
                 open={refundConfirmationOpen}
                 onOpenChange={setRefundConfirmationOpen}
               >
                 <AlertDialogTrigger asChild>
-                  <Button variant="destructive" disabled={isPending}>
-                    Reembolsar pedido
+                  <Button
+                    variant="destructive"
+                    disabled={
+                      isPending ||
+                      order.refundStatus === "processing" ||
+                      order.refundStatus === "succeeded"
+                    }
+                  >
+                    {order.refundStatus === "processing"
+                      ? "Reembolso em andamento"
+                      : order.refundStatus === "unknown"
+                      ? "Reconciliar reembolso"
+                      : "Reembolsar pedido"}
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Reembolsar pedido?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                      {order.refundStatus === "unknown"
+                        ? "Reconciliar reembolso?"
+                        : "Reembolsar pedido?"}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                      O Mercado Pago receberá uma solicitação de reembolso
-                      integral. O pedido será cancelado após a confirmação.
+                      {order.refundStatus === "unknown"
+                        ? "O sistema consultará o Mercado Pago e reutilizará a mesma chave idempotente se precisar repetir a solicitação. O pedido permanece bloqueado enquanto o resultado for incerto."
+                        : "O Mercado Pago receberá uma solicitação de reembolso integral. O pedido será cancelado após a confirmação."}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -198,7 +235,9 @@ export function OrderDetailsDialog({
                         handleReviewDecision("refund");
                       }}
                     >
-                      Confirmar reembolso
+                      {order.refundStatus === "unknown"
+                        ? "Reconciliar"
+                        : "Confirmar reembolso"}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
@@ -206,6 +245,87 @@ export function OrderDetailsDialog({
             </div>
           </section>
         )}
+        {order.stockReviewStatus === "insufficient_stock" &&
+          order.paymentReviewStatus !== "pending_review" && (
+            <section
+              role="alert"
+              className="mx-6 rounded-lg border border-destructive/50 bg-destructive/5 p-4"
+            >
+              <h3 className="font-semibold text-destructive">
+                Estoque insuficiente — expedição bloqueada
+              </h3>
+              <StockShortfallDetails order={order} />
+              <Button
+                className="mt-3"
+                disabled={
+                  isPending ||
+                  order.refundStatus === "processing" ||
+                  order.refundStatus === "unknown" ||
+                  order.refundStatus === "succeeded"
+                }
+                onClick={() => handleReviewDecision("approve")}
+              >
+                Confirmar estoque reposto e liberar
+              </Button>
+            </section>
+          )}
+        {order.refundStatus === "unknown" &&
+          order.paymentReviewStatus !== "pending_review" && (
+            <section
+              role="alert"
+              className="mx-6 rounded-lg border border-destructive/50 bg-destructive/5 p-4"
+            >
+              <h3 className="font-semibold text-destructive">
+                Resultado do reembolso não confirmado
+              </h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Não libere este pedido para expedição até reconciliar a
+                operação com o Mercado Pago.
+              </p>
+              <AlertDialog
+                open={refundConfirmationOpen}
+                onOpenChange={setRefundConfirmationOpen}
+              >
+                <AlertDialogTrigger asChild>
+                  <Button
+                    className="mt-3"
+                    variant="destructive"
+                    disabled={isPending}
+                  >
+                    Reconciliar reembolso
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      Reconciliar reembolso?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      O sistema consultará o Mercado Pago e reutilizará a mesma
+                      chave idempotente caso precise repetir a solicitação. O
+                      pedido continuará bloqueado enquanto o resultado for
+                      incerto.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel disabled={isPending}>
+                      Voltar
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                      variant="destructive"
+                      disabled={isPending}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        handleReviewDecision("refund");
+                      }}
+                    >
+                      Reconciliar
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </section>
+          )}
 
         <ScrollArea className="flex-1 min-h-0 px-6">
           <div className="flex flex-col gap-6">
@@ -361,5 +481,36 @@ export function OrderDetailsDialog({
         </ScrollArea>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function StockShortfallDetails({
+  order,
+}: {
+  order: OrderDetailsDialogProps["order"];
+}) {
+  return (
+    <div className="mt-2 text-sm text-muted-foreground">
+      <p>
+        Faltam {order.stockShortfall} unidade(s). Reponha o estoque dos itens
+        abaixo antes de confirmar:
+      </p>
+      <ul className="mt-1 list-inside list-disc">
+        {order.stockShortfallItems.map((item, index) => {
+          const variantName =
+            order.items.find(
+              (orderItem) =>
+                orderItem.productVariant.id === item.productVariantId,
+            )?.productVariant.name ?? "Variante desconhecida";
+
+          return (
+            <li key={`${item.productVariantId}-${item.size ?? "unknown"}-${index}`}>
+              {variantName}, tamanho {item.size ?? "não registrado"}:{" "}
+              {item.quantity} unidade(s)
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

@@ -101,7 +101,8 @@ export function OrderNotifications({
                   {notification.data.recipientName} ·{" "}
                   {formatCentsToBRL(notification.data.totalPriceInCents)}
                 </span>
-                {notification.type === "order.late_payment_review" && (
+                {(notification.type === "order.late_payment_review" ||
+                  notification.type === "order.stock_shortfall") && (
                   <span className="text-xs text-destructive">
                     {notification.message}
                   </span>

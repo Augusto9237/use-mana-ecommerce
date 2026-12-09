@@ -32,23 +32,31 @@ interface DeliveryDialogProps {
       | "pending_review"
       | "approved_for_fulfillment"
       | "refunded";
+    refundStatus: "processing" | "failed" | "unknown" | "succeeded" | null;
+    stockReviewStatus: "not_required" | "insufficient_stock" | "resolved";
   };
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
 export function DeliveryDialog({ order }: DeliveryDialogProps) {
+  const isFulfillmentBlocked =
+    order.paymentReviewStatus === "pending_review" ||
+    order.stockReviewStatus === "insufficient_stock" ||
+    order.refundStatus === "processing" ||
+    order.refundStatus === "unknown";
+
   return (
     <Dialog>
       <DialogTrigger asChild>
         <Button
           variant="ghost"
           className="justify-start gap-2"
-          disabled={order.paymentReviewStatus === "pending_review"}
+          disabled={isFulfillmentBlocked}
         >
           <Car className="size-4 text-muted-foreground" />
           <span>
-            {order.paymentReviewStatus === "pending_review"
+            {isFulfillmentBlocked
               ? "Entrega bloqueada"
               : "Entrega"}
           </span>

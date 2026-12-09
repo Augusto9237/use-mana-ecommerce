@@ -36,6 +36,10 @@ type OrderWithRelations = Pick<
     | "shippingFeeInCents"
     | "status"
     | "paymentReviewStatus"
+    | "refundStatus"
+    | "stockReviewStatus"
+    | "stockShortfall"
+    | "stockShortfallItems"
     | "createdAt"
   > & {
     user: Pick<InferModel<typeof userTable>, "name" | "email">;

@@ -237,7 +237,10 @@ export function useOrderNotifications(userId: string | null) {
               ),
           },
         });
-      } else if (notification.type === "order.late_payment_review") {
+      } else if (
+        notification.type === "order.late_payment_review" ||
+        notification.type === "order.stock_shortfall"
+      ) {
         shouldRefreshOrders = true;
         toast.error(notification.title, {
           description: notification.message,

@@ -1,0 +1,1 @@
+ALTER TYPE "public"."order_refund_status" ADD VALUE 'unknown' BEFORE 'succeeded';

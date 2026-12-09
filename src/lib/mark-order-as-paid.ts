@@ -6,6 +6,7 @@ import {
   cartTable,
   notificationTable,
   orderItemTable,
+  type OrderStockShortfallItem,
   orderTable,
   productVariantTable,
 } from "@/db/schema";
@@ -73,11 +74,17 @@ export async function markOrderAsPaid(
 
     // Lock variants in a stable order so concurrent payments cannot deadlock.
     const quantityByVariantAndSize = new Map<string, Map<string, number>>();
+    const stockShortfallItems: OrderStockShortfallItem[] = [];
     let stockShortfall = 0;
 
     for (const item of items) {
       if (!item.size) {
         stockShortfall += item.quantity;
+        stockShortfallItems.push({
+          productVariantId: item.productVariantId,
+          size: null,
+          quantity: item.quantity,
+        });
         continue;
       }
 
@@ -118,6 +125,13 @@ export async function markOrderAsPaid(
         );
         quantityBySize.delete(stockItem.size);
         stockShortfall += quantityToSubtract - quantitySubtracted;
+        if (quantityToSubtract > quantitySubtracted) {
+          stockShortfallItems.push({
+            productVariantId: variantId,
+            size: stockItem.size,
+            quantity: quantityToSubtract - quantitySubtracted,
+          });
+        }
 
         return {
           ...stockItem,
@@ -127,14 +141,55 @@ export async function markOrderAsPaid(
 
       // Unknown sizes (including legacy order items without a saved size) are never
       // deducted from another size; report them for manual review instead.
-      for (const quantity of quantityBySize.values()) {
+      for (const [size, quantity] of quantityBySize) {
         stockShortfall += quantity;
+        stockShortfallItems.push({
+          productVariantId: variantId,
+          size,
+          quantity,
+        });
       }
 
       await tx
         .update(productVariantTable)
         .set({ sizeInStock })
         .where(eq(productVariantTable.id, variantId));
+    }
+
+    await tx
+      .update(orderTable)
+      .set({
+        stockReviewStatus:
+          stockShortfall > 0 ? "insufficient_stock" : "not_required",
+        stockShortfall,
+        stockShortfallItems,
+      })
+      .where(eq(orderTable.id, orderId));
+
+    if (stockShortfall > 0) {
+      const [notification] = await tx
+        .insert(notificationTable)
+        .values({
+          type: "order.stock_shortfall",
+          title: "Estoque insuficiente para pedido pago",
+          message: `O pedido #${orderId.slice(0, 8)} precisa de ${stockShortfall} unidade(s) adicionais antes da expedição.`,
+          data: {
+            orderId,
+            recipientName: existingOrder.recipientName,
+            totalPriceInCents: existingOrder.totalPriceInCents,
+          },
+          eventKey: `order.stock_shortfall:${orderId}:${paymentId}`,
+          targetRole: "admin",
+          createdAt: sql`clock_timestamp()`,
+        })
+        .onConflictDoNothing({ target: notificationTable.eventKey })
+        .returning({ id: notificationTable.id });
+
+      if (notification) {
+        await tx.execute(
+          sql`select pg_notify('admin_notifications', ${notification.id})`,
+        );
+      }
     }
 
     const [cart] = await tx

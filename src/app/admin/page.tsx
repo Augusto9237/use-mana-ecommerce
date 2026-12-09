@@ -99,6 +99,10 @@ export default async function AdminPage(props: {
       shippingFeeInCents: true,
       status: true,
       paymentReviewStatus: true,
+      refundStatus: true,
+      stockReviewStatus: true,
+      stockShortfall: true,
+      stockShortfallItems: true,
       createdAt: true,
     },
     with: {
@@ -329,6 +333,21 @@ export default async function AdminPage(props: {
                                 {order.paymentReviewStatus === "pending_review" && (
                                   <Badge variant="destructive">
                                     Revisão necessária
+                                  </Badge>
+                                )}
+                                {order.refundStatus === "unknown" && (
+                                  <Badge variant="destructive">
+                                    Reembolso sem confirmação
+                                  </Badge>
+                                )}
+                                {order.refundStatus === "processing" && (
+                                  <Badge variant="outline">
+                                    Reembolso em andamento
+                                  </Badge>
+                                )}
+                                {order.stockReviewStatus === "insufficient_stock" && (
+                                  <Badge variant="destructive">
+                                    Faltam {order.stockShortfall} unidade(s)
                                   </Badge>
                                 )}
                               </div>

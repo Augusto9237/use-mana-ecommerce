@@ -7,13 +7,11 @@ import { orderTable } from "@/db/schema";
 import { markOrderAsPaid } from "./mark-order-as-paid";
 import { checkPaymentMatchesOrder } from "./payment-matching";
 import { pendingOrderExpiredSql } from "./pending-order-policy";
+import { getExpiredOrderPaymentDisposition } from "./refund-policy";
 
 const LOG = "[expire-orders]";
 const DEFAULT_BATCH_SIZE = 100;
 const MP_SEARCH_TIMEOUT_MS = 8_000;
-
-// Pagamento ainda "vivo" no Mercado Pago: pode virar aprovado (ex.: Pix aguardando).
-const LIVE_PAYMENT_STATUSES = new Set(["pending", "in_process", "authorized", "in_mediation"]);
 
 export type PaymentSnapshot = {
   id: number | string;
@@ -139,8 +137,19 @@ export async function expirePendingOrders(options: {
         continue;
       }
 
-      if (payments.some((payment) => LIVE_PAYMENT_STATUSES.has(payment.status))) {
+      const disposition = getExpiredOrderPaymentDisposition(
+        payments.map((payment) => payment.status),
+      );
+      if (disposition === "wait") {
         summary.waitingPayment++;
+        continue;
+      }
+
+      if (disposition === "review") {
+        summary.needsReview++;
+        console.error(
+          `${LOG}[REVIEW] Order ${order.id} has an unrecognized or financially ambiguous payment status (${payments.map((payment) => payment.status).join(", ")}); leaving it pending.`,
+        );
         continue;
       }
 

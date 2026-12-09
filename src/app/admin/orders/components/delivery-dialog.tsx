@@ -42,9 +42,11 @@ interface DeliveryDialogProps {
 export function DeliveryDialog({ order }: DeliveryDialogProps) {
   const isFulfillmentBlocked =
     order.paymentReviewStatus === "pending_review" ||
+    order.paymentReviewStatus === "refunded" ||
     order.stockReviewStatus === "insufficient_stock" ||
     order.refundStatus === "processing" ||
-    order.refundStatus === "unknown";
+    order.refundStatus === "unknown" ||
+    order.refundStatus === "succeeded";
 
   return (
     <Dialog>

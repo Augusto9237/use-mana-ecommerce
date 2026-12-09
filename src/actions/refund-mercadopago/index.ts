@@ -11,6 +11,10 @@ import { db } from "@/db";
 import { orderTable } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { client } from "@/lib/mercadopago";
+import {
+  classifyRefundRequestFailure,
+  reconcileRefunds,
+} from "@/lib/refund-policy";
 
 import {
   CancelCheckoutPaymentSchema,
@@ -142,14 +146,6 @@ const getProviderHttpStatus = (error: unknown) => {
   return null;
 };
 
-const isDefinitiveProviderRejection = (status: number | null) =>
-  status !== null &&
-  status >= 400 &&
-  status < 500 &&
-  status !== 408 &&
-  status !== 409 &&
-  status !== 429;
-
 const completeRefund = async (
   orderId: string,
   idempotencyKey: string,
@@ -229,6 +225,7 @@ export const refundPayment = async (data: CancelCheckoutPaymentSchema) => {
   const paymentClient = new Payment(client);
 
   let payment: Awaited<ReturnType<Payment["get"]>>;
+  let providerAlreadyRefunded = false;
   try {
     payment = await paymentClient.get({ id: claim.paymentId });
 
@@ -236,52 +233,37 @@ export const refundPayment = async (data: CancelCheckoutPaymentSchema) => {
       throw new Error("Nenhum pagamento aprovado foi encontrado para este pedido.");
     }
 
-    if (payment.status !== "approved") {
+    providerAlreadyRefunded = payment.status === "refunded";
+    if (payment.status !== "approved" && !providerAlreadyRefunded) {
       throw new Error(
         "Apenas pedidos com pagamento aprovado podem ser reembolsados.",
       );
     }
   } catch (error) {
-    const errorMessage =
-      error instanceof Error ? error.message : "Erro desconhecido";
-
     console.error("Erro interno ao processar reembolso Mercado Pago:", {
       orderId,
-      error: errorMessage,
+      error: error instanceof Error ? error.message : "Erro desconhecido",
       cause: error instanceof Error ? error.cause : undefined,
     });
 
     await updateRefundAttemptStatus(
       orderId,
       claim.attemptId,
-      claim.reconcileFirst ? "unknown" : "failed",
+      "unknown",
     );
 
-    const safeCustomErrors = [
-      "Nenhum pagamento aprovado foi encontrado para este pedido.",
-      "Apenas pedidos com pagamento aprovado podem ser reembolsados.",
-    ];
-
-    if (
-      !claim.reconcileFirst &&
-      error instanceof Error &&
-      safeCustomErrors.includes(error.message)
-    ) {
-      throw error;
-    }
-
-    if (claim.reconcileFirst) {
+    if (claim.reconcileFirst || providerAlreadyRefunded) {
       throw new Error(
         "Não foi possível reconciliar o reembolso com o Mercado Pago. O pedido continua bloqueado para expedição.",
       );
     }
 
     throw new Error(
-      "Não foi possível confirmar os dados do pagamento. Nenhum reembolso foi solicitado.",
+      "Não foi possível confirmar os dados do pagamento. O pedido continua bloqueado para expedição; tente reconciliar novamente.",
     );
   }
 
-  if (claim.reconcileFirst) {
+  if (claim.reconcileFirst || providerAlreadyRefunded) {
     let refunds: Awaited<ReturnType<PaymentRefund["list"]>>;
     try {
       refunds = await paymentRefund.list({ payment_id: claim.paymentId });
@@ -296,25 +278,21 @@ export const refundPayment = async (data: CancelCheckoutPaymentSchema) => {
       );
     }
 
-    const isFullAmountRefund = (refund: (typeof refunds)[number]) =>
-      typeof refund.amount === "number" &&
-      typeof payment.transaction_amount === "number" &&
-      Math.round(refund.amount * 100) ===
-        Math.round(payment.transaction_amount * 100);
-
-    const approvedRefund = refunds.find(
-      (refund) =>
-        refund.status === "approved" &&
-        isFullAmountRefund(refund),
+    const reconciliation = reconcileRefunds(
+      payment.status ?? "",
+      refunds,
+      payment.transaction_amount,
     );
 
-    if (approvedRefund) {
+    if (reconciliation.kind === "succeeded") {
       let completedRefundId: string | null;
       try {
         completedRefundId = await completeRefund(
           orderId,
           claim.idempotencyKey,
-          approvedRefund.id === undefined ? null : String(approvedRefund.id),
+          reconciliation.refund.id === undefined
+            ? null
+            : String(reconciliation.refund.id),
         );
       } catch (error) {
         await updateRefundAttemptStatus(orderId, claim.attemptId, "unknown");
@@ -336,25 +314,23 @@ export const refundPayment = async (data: CancelCheckoutPaymentSchema) => {
       };
     }
 
-    const pendingRefund = refunds.find(
-      (refund) =>
-        (refund.status === "pending" || refund.status === "in_process") &&
-        isFullAmountRefund(refund),
-    );
-    if (pendingRefund) {
+    if (reconciliation.kind === "unknown") {
+      await updateRefundAttemptStatus(orderId, claim.attemptId, "unknown");
+      throw new Error(
+        providerAlreadyRefunded
+          ? "O pagamento consta como reembolsado no Mercado Pago, mas não foi possível confirmar um reembolso integral. O pedido continua bloqueado para expedição."
+          : "Não foi possível confirmar o resultado integral do reembolso. O pedido continua bloqueado para expedição.",
+      );
+    }
+
+    if (reconciliation.kind === "processing") {
       await updateRefundAttemptStatus(orderId, claim.attemptId, "unknown");
       throw new Error(
         "O Mercado Pago ainda está processando o reembolso. O pedido continua bloqueado para expedição.",
       );
     }
 
-    const allRefundsRejected =
-      refunds.length > 0 &&
-      refunds.every(
-        (refund) =>
-          refund.status === "rejected" || refund.status === "cancelled",
-      );
-    if (allRefundsRejected) {
+    if (reconciliation.kind === "failed") {
       await updateRefundAttemptStatus(orderId, claim.attemptId, "failed");
       throw new Error(
         "O Mercado Pago confirmou que o reembolso foi recusado. O pedido pode ser analisado para liberação.",
@@ -372,10 +348,11 @@ export const refundPayment = async (data: CancelCheckoutPaymentSchema) => {
     });
   } catch (error) {
     const providerStatus = getProviderHttpStatus(error);
-    const definitiveRejection = isDefinitiveProviderRejection(providerStatus);
-    const refundStatus = definitiveRejection
-      ? "failed"
-      : "unknown";
+    const refundStatus = classifyRefundRequestFailure(
+      providerStatus,
+      payment.payment_method_id,
+    );
+    const definitiveRejection = refundStatus === "failed";
     await updateRefundAttemptStatus(
       orderId,
       claim.attemptId,

@@ -161,12 +161,11 @@
     display: flex !important;
     box-sizing: border-box !important;
     width: 40mm !important;
-    height: 22mm !important;
+    min-height: 22mm !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
     gap: 0.5mm !important;
-    overflow: hidden !important;
     padding: 1mm !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
@@ -174,15 +173,12 @@
 
   body.barcode-print-mode .barcode-label p {
     max-width: 100% !important;
-    max-height: 5mm !important;
     margin: 0 !important;
     color: #000000 !important;
     text-align: center !important;
-    overflow: hidden !important;
-    font-size: 7pt !important;
+    font-size: 6pt !important;
     line-height: 1.1 !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
+    overflow-wrap: anywhere !important;
   }
 
   body.barcode-print-mode .barcode-label img {

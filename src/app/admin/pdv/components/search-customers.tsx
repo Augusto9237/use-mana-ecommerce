@@ -110,7 +110,7 @@ const SearchCustomers = ({
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
-                <Button className="w-full max-sm:size-9 max-w-sm" variant={selectedCustomer ? "secondary" : "default"}>
+                <Button className="max-sm:size-9 sm:w-full max-w-sm" variant={selectedCustomer ? "secondary" : "default"}>
                     {selectedCustomer ?
                         <>
                             <Pencil />

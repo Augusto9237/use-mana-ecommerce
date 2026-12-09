@@ -51,7 +51,7 @@ const PdvCartMobile = ({ selectedCustomer }: PdvCartProps) => {
 
   return (
     <Sheet>
-      <SheetTrigger className="sm:hidden">
+      <SheetTrigger className="sm:hidden" asChild>
         <Button size="icon" variant="outline" className="relative">
           <ShoppingBasketIcon />
           {cart?.items.length ? (
@@ -72,7 +72,7 @@ const PdvCartMobile = ({ selectedCustomer }: PdvCartProps) => {
             <Button
               variant="ghost"
               size="sm"
-              className="text-muted-foreground hover:text-destructive h-7 px-2 text-xs absolute top-4 right-4"
+              className="text-muted-foreground hover:text-destructive h-7 px-2 text-xs absolute top-4 right-10"
               disabled={clearCartMutation.isPending}
               onClick={handleClearCart}
             >

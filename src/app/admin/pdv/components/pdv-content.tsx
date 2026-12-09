@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Dumbbell,Search, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Dumbbell, Search, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -15,6 +15,7 @@ import { usePdvCustomerSelection } from "../hooks/use-pdv-customer-selection";
 import PdvCart from "./pdv-cart";
 import PdvProductCard from "./pdv-product-card";
 import SearchCustomers, { type PdvCustomer } from "./search-customers";
+import PdvCartMobile from "./pdv-cart-mobile";
 
 type ProductWithVariants = typeof productTable.$inferSelect & {
   variants: (typeof productVariantTable.$inferSelect)[];
@@ -123,17 +124,21 @@ const PdvContent = ({
         <div>
           <h1 className="text-2xl font-bold max-sm:text-xl">Ponto de Venda</h1>
           <p className="text-muted-foreground text-sm">
-            Registrar vendas presenciais de forma rápida e intuitiva
+            Registrar vendas presenciais de forma rápida
           </p>
         </div>
-        <SearchCustomers
-          customers={customers}
-          selectedCustomer={selectedCustomer}
-          onSelectCustomer={(customer) => {
-            setSelectedCustomer(customer);
-            toast.success(`${customer.name} selecionado para a venda.`);
-          }}
-        />
+
+        <div className="flex items-center gap-2">
+          <SearchCustomers
+            customers={customers}
+            selectedCustomer={selectedCustomer}
+            onSelectCustomer={(customer) => {
+              setSelectedCustomer(customer);
+              toast.success(`${customer.name} selecionado para a venda.`);
+            }}
+          />
+          <PdvCartMobile selectedCustomer={selectedCustomer} />
+        </div>
       </header>
 
       <div className="flex h-full min-h-0 flex-1 gap-6 overflow-hidden">
@@ -188,10 +193,10 @@ const PdvContent = ({
           </div>
 
           {/* Área rolável com Grid de produtos e Banner */}
-          <div className="scroll-fade-y min-h-0 flex-1 overflow-y-auto pr-3">
+          <div className="scroll-fade-y min-h-0 flex-1 overflow-y-auto pr-3 max-sm:pr-1">
             <div className="space-y-4 p-0.5 pb-4">
               {/* Grid de produtos */}
-              <div className="flex flex-wrap gap-4">
+              <div className="flex max-sm:grid max-sm:grid-cols-2 flex-wrap gap-4">
                 {filteredProducts.map((product) => (
                   <PdvProductCard
                     key={product.id}
@@ -217,6 +222,7 @@ const PdvContent = ({
         </div>
 
         <PdvCart selectedCustomer={selectedCustomer} />
+
       </div>
     </div>
   );

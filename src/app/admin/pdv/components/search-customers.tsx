@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Pencil, Search, UserRoundPlus, X } from "lucide-react";
+import { ArrowRight, Pencil, Search, UserRoundPlus, UserRoundSearch, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -110,15 +110,15 @@ const SearchCustomers = ({
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
-                <Button className="w-full max-w-sm" variant={selectedCustomer ? "secondary" : "default"}>
+                <Button className="w-full max-sm:size-9 max-w-sm" variant={selectedCustomer ? "secondary" : "default"}>
                     {selectedCustomer ?
                         <>
                             <Pencil />
-                            Alterar cliente
+                            <span className="max-sm:hidden">Alterar cliente</span>
                         </> :
                         <>
-                            <Search />
-                            Selecionar cliente
+                            <UserRoundSearch/>
+                            <span className="max-sm:hidden">Selecionar cliente</span>
                         </>
                     }
                 </Button>

@@ -61,7 +61,7 @@ const PdvCartMobile = ({ selectedCustomer }: PdvCartProps) => {
           ) : null}
         </Button>
       </SheetTrigger>
-      <SheetContent>
+      <SheetContent style={{ width: '100%', maxWidth: '20rem' }} className="w-full sm:max-w-md">
         <SheetHeader className="relative">
           <SheetTitle>Carrinho</SheetTitle>
           {selectedCustomer && (

@@ -76,10 +76,10 @@ const PdvProductVariantPage = async ({
 
     return (
         <AdminLayout>
-            <div className="flex w-full flex-col gap-6 relative max-h-screen">
-                <header className="flex items-center justify-start gap-2">
+            <div className="flex w-full flex-col gap-6 relative max-h-screen relative">
+                <header className="flex items-center justify-start gap-2 max-sm:pr-[5rem]">
                     <ButtonBack />
-                    <h1 className="text-2xl font-semibold tracking-tight">
+                    <h1 className="text-2xl font-semibold tracking-tight truncate">
                         {productVariant.product.name} - {productVariant.name}
                     </h1>
                 </header>
@@ -90,7 +90,7 @@ const PdvProductVariantPage = async ({
                         <CarouselProducts images={productVariant.imageUrl} />
 
                         <div className="flex flex-col gap-6 w-full max-w-md">
-                            <div className="px-5 lg:pt-5">
+                            <div className="px-5 max-sm:px-0 lg:pt-5">
                                 <VariantSelector
                                     selectedVariantSlug={productVariant.slug}
                                     variants={productVariant.product.variants}
@@ -99,7 +99,7 @@ const PdvProductVariantPage = async ({
                                 />
                             </div>
 
-                            <div className="px-5">
+                            <div className="px-5 max-sm:px-0">
                                 <h2 className="text-lg font-semibold">
                                     {productVariant.product.name}
                                 </h2>
@@ -127,7 +127,7 @@ const PdvProductVariantPage = async ({
                                 selectedCustomerId={customerId}
                             />
 
-                            <div className="px-5">
+                            <div className="px-5 max-sm:px-0">
                                 <p className="max-sm:text-sm">
                                     {productVariant.product.description}
                                 </p>

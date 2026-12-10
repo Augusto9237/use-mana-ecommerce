@@ -2,7 +2,7 @@
 
 import { LogOut, UserCircle } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
 import {
@@ -59,6 +59,7 @@ interface AdminLayoutProps {
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   const pathname = usePathname();
+  const route = useRouter();
   const { data: session } = authClient.useSession();
   const orderNotifications = useAdminOrderNotifications();
   const isProductVariantsPage = /^\/admin\/products\/[^/]+\/variants\/?$/.test(
@@ -68,6 +69,11 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     ? "Variantes"
     : (pageLabels[pathname] ?? "Administração");
 
+
+   function handleLogout() {
+     authClient.signOut();
+     route.refresh();
+   }
   return (
     <TooltipProvider delayDuration={0}>
       <SidebarProvider>
@@ -145,7 +151,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    onClick={() => authClient.signOut()}
+                    onClick={() => handleLogout()}
                     variant="destructive"
                   >
                     <LogOut className="mr-2 size-4" />

@@ -14,6 +14,7 @@ import SearchCustomers, {
   type PdvCustomer,
 } from "../../components/search-customers";
 import { usePdvCustomerSelection } from "../../hooks/use-pdv-customer-selection";
+import PdvCartMobile from "../../components/pdv-cart-mobile";
 
 interface PdvProductActionsProps {
   productVariantId: string;
@@ -66,13 +67,14 @@ const PdvProductActions = ({
   });
 
   return (
-    <div className="flex flex-col gap-6 px-5">
-      <div className="absolute top-0 right-0 w-full max-w-sm">
+    <div className="flex flex-col gap-6 px-5 max-sm:px-0">
+      <div className="absolute top-0 right-0 flex  gap-2 justify-end w-full max-w-sm">
         <SearchCustomers
           customers={customers}
           selectedCustomer={selectedCustomer}
           onSelectCustomer={setSelectedCustomer}
         />
+        <PdvCartMobile selectedCustomer={selectedCustomer} />
       </div>
 
       <div className="flex items-center justify-between gap-4">

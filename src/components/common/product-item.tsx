@@ -36,7 +36,7 @@ const ProductItem = ({
         <Image
           src={firstVariant.imageUrl[0]}
           alt={firstVariant.name}
-          sizes="100vw"
+          sizes="(max-width: 640px) 44vw, 200px"
           height={0}
           width={0}
           className="h-auto w-full aspect-square object-cover"

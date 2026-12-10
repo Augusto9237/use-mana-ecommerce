@@ -97,7 +97,7 @@ const PdvProductCard = ({
               src={imageUrl}
               alt={`${variant.product.name} - ${variant.name}`}
               fill
-              sizes="(max-width: 640px) 50vw, 200px"
+              sizes="(max-width: 640px) 50vw, 248px"
               className="object-cover transition-transform duration-300 group-hover:scale-105"
             />
           ) : (
@@ -135,7 +135,7 @@ const PdvProductCard = ({
             onValueChange={(size) => {
               if (size) setSelectedSize(size);
             }}
-            className="flex max-w-full flex-wrap"
+            className="flex max-w-full flex-wrap h-6"
           >
             {variant.sizeInStock.map((item) => (
               <ToggleGroupItem
@@ -144,7 +144,7 @@ const PdvProductCard = ({
                 aria-label={`Tamanho ${item.size}`}
                 size="sm"
                 disabled={item.stock <= 0}
-                className="text-xs"
+                className="text-xs h-6"
               >
                 {item.size}
               </ToggleGroupItem>

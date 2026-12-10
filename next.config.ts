@@ -23,6 +23,7 @@ const nextConfig: NextConfig = {
         hostname: "d4lgxe9bm8juw.cloudfront.net",
       },
     ],
+    minimumCacheTTL: 60 * 60 * 24 * 31,
   },
 };
 

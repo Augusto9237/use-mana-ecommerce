@@ -8,8 +8,15 @@ import { toast } from "sonner";
 import { addProductToPdvCart } from "@/actions/add-cart-product";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { categoryTable, productTable, productVariantTable } from "@/db/schema";
-import { getUsePdvCartQueryKey, usePdvCart } from "@/hooks/queries/use-cart";
+import {
+  categoryTable,
+  productTable,
+  productVariantTable,
+} from "@/db/schema";
+import {
+  getUsePdvCartQueryKey,
+  usePdvCart,
+} from "@/hooks/queries/use-cart";
 
 import { usePdvCustomerSelection } from "../hooks/use-pdv-customer-selection";
 import PdvCart from "./pdv-cart";
@@ -17,33 +24,38 @@ import PdvProductCard from "./pdv-product-card";
 import SearchCustomers, { type PdvCustomer } from "./search-customers";
 import PdvCartMobile from "./pdv-cart-mobile";
 
-type ProductWithVariants = typeof productTable.$inferSelect & {
-  variants: (typeof productVariantTable.$inferSelect)[];
+type VariantWithProduct = typeof productVariantTable.$inferSelect & {
+  product: typeof productTable.$inferSelect & {
+    category: typeof categoryTable.$inferSelect | null;
+  };
 };
 
 interface PdvContentProps {
-  products: (ProductWithVariants & {
-    category: typeof categoryTable.$inferSelect | null;
-  })[];
+  variants: VariantWithProduct[];
   categories: (typeof categoryTable.$inferSelect)[];
   customers: PdvCustomer[];
   selectedCustomerId?: string;
 }
 
 const PdvContent = ({
-  products,
+  variants,
   categories,
   customers,
   selectedCustomerId,
 }: PdvContentProps) => {
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(
+    null,
+  );
   const [searchQuery, setSearchQuery] = useState("");
+
   const [selectedCustomer, setSelectedCustomer] = usePdvCustomerSelection(
     customers,
     selectedCustomerId,
   );
+
   const queryClient = useQueryClient();
   const { data: cart } = usePdvCart(selectedCustomer?.id);
+
   const addToCartMutation = useMutation({
     mutationFn: async (data: {
       productVariantId: string;
@@ -52,12 +64,16 @@ const PdvContent = ({
       userId: string;
     }) => {
       const { userId, ...productData } = data;
+
       const result = await addProductToPdvCart(productData, userId);
+
       if (!result.success) {
         throw new Error(result.error);
       }
+
       return result;
     },
+
     onSuccess: (_result, variables) => {
       queryClient.invalidateQueries({
         queryKey: getUsePdvCartQueryKey(variables.userId),
@@ -65,71 +81,88 @@ const PdvContent = ({
     },
   });
 
-  // Filtrar produtos por categoria e busca
-  const filteredProducts = useMemo(() => {
-    let filtered = products;
+  // Filtrar variantes por categoria e busca
+  const filteredVariants = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase("pt-BR");
 
-    if (selectedCategory) {
-      filtered = filtered.filter((p) => p.categoryId === selectedCategory);
-    }
+    return variants.filter((variant) => {
+      const matchesCategory =
+        !selectedCategory ||
+        variant.product.categoryId === selectedCategory;
 
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(
-        (p) =>
-          p.name.toLowerCase().includes(query) ||
-          p.description.toLowerCase().includes(query),
-      );
-    }
-
-    return filtered;
-  }, [products, selectedCategory, searchQuery]);
-
-  // Adicionar produto ao carrinho do PDV
-  const handleAddProduct = useCallback(
-    (product: ProductWithVariants) => {
-      if (!selectedCustomer) {
-        toast.error("Selecione um cliente antes de adicionar produtos.");
-        return;
+      if (!matchesCategory) {
+        return false;
       }
 
-      const firstVariant = product.variants[0];
-      const firstAvailableSize = firstVariant.sizeInStock.find(
-        (item) => item.stock > 0,
-      );
-
-      if (!firstAvailableSize) {
-        toast.error("Produto sem estoque disponível.");
-        return;
+      if (!query) {
+        return true;
       }
 
-      addToCartMutation.mutate(
-        {
-          productVariantId: firstVariant.id,
-          size: firstAvailableSize.size,
-          quantity: 1,
-          userId: selectedCustomer.id,
-        },
-        {
-          onSuccess: () => toast.success(`${product.name} adicionado à venda.`),
-          onError: (error) => toast.error(error.message),
-        },
+      const searchableFields = [
+        variant.product.name,
+        variant.product.description,
+        variant.name,
+        variant.color,
+        variant.slug,
+        variant.barcode ?? "",
+      ];
+
+      return searchableFields.some((field) =>
+        field.toLocaleLowerCase("pt-BR").includes(query),
       );
-    },
-    [addToCartMutation, selectedCustomer],
-  );
+    });
+  }, [variants, selectedCategory, searchQuery]);
+
+const handleAddVariant = useCallback(
+  (variant: VariantWithProduct, size: string) => {
+    if (!selectedCustomer) {
+      toast.error("Selecione um cliente antes de adicionar produtos.");
+      return;
+    }
+
+    const availableSize = variant.sizeInStock.find(
+      (item) => item.size === size && item.stock > 0,
+    );
+
+    if (!availableSize) {
+      toast.error("Tamanho sem estoque disponível.");
+      return;
+    }
+
+    addToCartMutation.mutate(
+      {
+        productVariantId: variant.id,
+        size: availableSize.size,
+        quantity: 1,
+        userId: selectedCustomer.id,
+      },
+      {
+        onSuccess: () => {
+          toast.success(
+            `${variant.product.name} - ${variant.name} (${size}) adicionado à venda.`,
+          );
+        },
+        onError: (error) => toast.error(error.message),
+      },
+    );
+  },
+  [addToCartMutation, selectedCustomer],
+);
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-hidden max-h-[90dvh]">
+    <div className="flex h-full min-h-0 max-h-[90dvh] flex-col gap-4 overflow-hidden">
       <header className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold max-sm:text-xl">Ponto de Venda</h1>
+          <h1 className="text-2xl font-bold max-sm:text-xl">
+            Ponto de Venda
+          </h1>
+
           <p className="text-muted-foreground text-sm">
             Registrar vendas presenciais de forma rápida
           </p>
         </div>
 
-        <div className="flex items-center gap-2 sm:w-full max-w-sm">
+        <div className="flex max-w-sm items-center gap-2 sm:w-full">
           <SearchCustomers
             customers={customers}
             selectedCustomer={selectedCustomer}
@@ -138,24 +171,27 @@ const PdvContent = ({
               toast.success(`${customer.name} selecionado para a venda.`);
             }}
           />
+
           <PdvCartMobile selectedCustomer={selectedCustomer} />
         </div>
       </header>
 
       <div className="flex h-full min-h-0 flex-1 gap-6 overflow-hidden">
-        {/* Lado esquerdo - Filtros, Grid de Produtos e Banner */}
-        <div className="flex flex-1 flex-col gap-4 overflow-hidden">
+        {/* Grade de variantes */}
+        <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-hidden">
+          {/* Busca */}
           <div className="relative w-full">
-            <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
+            <Search className="text-muted-foreground absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2" />
+
             <Input
-              placeholder="Buscar produto..."
+              placeholder="Buscar produto, variante ou código de barras..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full rounded-lg pl-8 text-sm"
             />
           </div>
 
-          {/* Barra de Filtros e Busca */}
+          {/* Filtros */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden">
             <Button
               variant={selectedCategory === null ? "secondary" : "outline"}
@@ -165,14 +201,18 @@ const PdvContent = ({
               Todos
             </Button>
 
-            {categories.map((cat) => (
+            {categories.map((category) => (
               <Button
-                key={cat.id}
-                variant={selectedCategory === cat.id ? "secondary" : "outline"}
+                key={category.id}
+                variant={
+                  selectedCategory === category.id
+                    ? "secondary"
+                    : "outline"
+                }
                 size="sm"
-                onClick={() => setSelectedCategory(cat.id)}
+                onClick={() => setSelectedCategory(category.id)}
               >
-                {cat.name}
+                {category.name}
               </Button>
             ))}
 
@@ -187,35 +227,43 @@ const PdvContent = ({
             </Button>
 
             <div className="ml-auto flex shrink-0 items-center gap-2">
-              <Button variant="outline" size="icon-sm" className="rounded-lg">
+              <Button
+                variant="outline"
+                size="icon-sm"
+                className="rounded-lg"
+              >
                 <SlidersHorizontal className="size-3.5" />
               </Button>
             </div>
           </div>
 
-          {/* Área rolável com Grid de produtos e Banner */}
+          {/* Produtos */}
           <div className="scroll-fade-y min-h-0 flex-1 overflow-y-auto pr-3 max-sm:pr-1">
             <div className="space-y-4 p-0.5 pb-4">
-              {/* Grid de produtos */}
-              <div className="flex max-sm:grid max-sm:grid-cols-2 flex-wrap gap-4">
-                {filteredProducts.map((product) => (
+              <div className="flex flex-wrap gap-4 max-sm:grid max-sm:grid-cols-2">
+                {filteredVariants.map((variant) => (
                   <PdvProductCard
-                    key={product.id}
-                    product={product}
-                    isSelected={cart?.items.some(
-                      (item) =>
-                        item.productVariantId === product.variants[0]?.id,
-                    )}
-                    onAdd={handleAddProduct}
+                    key={variant.id}
+                    variant={variant}
+                    isSelected={
+                      cart?.items.some(
+                        (item) =>
+                          item.productVariantId === variant.id,
+                      ) ?? false
+                    }
+                    onAdd={handleAddVariant}
                     customerId={selectedCustomer?.id}
                   />
                 ))}
               </div>
 
-              {filteredProducts.length === 0 && (
+              {filteredVariants.length === 0 && (
                 <div className="text-muted-foreground flex h-40 flex-col items-center justify-center gap-2">
                   <Dumbbell className="size-8" />
-                  <p className="text-sm">Nenhum produto encontrado.</p>
+
+                  <p className="text-sm">
+                    Nenhuma variante encontrada.
+                  </p>
                 </div>
               )}
             </div>
@@ -223,7 +271,6 @@ const PdvContent = ({
         </div>
 
         <PdvCart selectedCustomer={selectedCustomer} />
-
       </div>
     </div>
   );

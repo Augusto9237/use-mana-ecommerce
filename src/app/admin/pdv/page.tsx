@@ -10,38 +10,41 @@ interface PdvPageProps {
   searchParams: Promise<{ customerId?: string }>;
 }
 
-export default async function PdvPage({ searchParams }: PdvPageProps) {
+export default async function PdvPage({
+  searchParams,
+}: PdvPageProps) {
   const { customerId } = await searchParams;
+
   await auth.api.getSession({
     headers: await headers(),
   });
 
-  const [categories, customers] = await Promise.all([
+  const [categories, customers, variants] = await Promise.all([
     db.query.categoryTable.findMany(),
+
     db.query.userTable.findMany({
       where: (user, { eq }) => eq(user.role, "user"),
       with: {
         shippingAddresses: {
           limit: 1,
-          orderBy: (address, { desc }) => [desc(address.createdAt)],
+          orderBy: (address, { desc }) => [
+            desc(address.createdAt),
+          ],
         },
       },
       orderBy: (users, { asc }) => [asc(users.name)],
     }),
+
+    db.query.productVariantTable.findMany({
+      with: {
+        product: {
+          with: {
+            category: true,
+          },
+        },
+      },
+    }),
   ]);
-
-  const products = await db.query.productTable.findMany({
-    with: {
-      category: true,
-      variants: true,
-    },
-    orderBy: (products, { desc }) => [desc(products.createdAt)],
-  });
-
-  // Filtrar apenas produtos que possuem ao menos uma variante com imagem
-  const validProducts = products.filter(
-    (p) => p.variants.length > 0 && p.variants[0].imageUrl.length > 0,
-  );
 
   const customerOptions = customers.map((customer) => {
     const address = customer.shippingAddresses[0];
@@ -58,7 +61,7 @@ export default async function PdvPage({ searchParams }: PdvPageProps) {
   return (
     <AdminLayout>
       <PdvContent
-        products={validProducts}
+        variants={variants}
         categories={categories}
         customers={customerOptions}
         selectedCustomerId={customerId}

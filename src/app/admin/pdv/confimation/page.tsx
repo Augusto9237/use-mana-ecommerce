@@ -87,7 +87,7 @@ export default async function PdvConfirmationPage(
 
   return (
     <AdminLayout>
-      <div className="w-full py-2">
+      <div className="w-full">
         <PdvConfirmationContent
           customer={{
             id: customer.id,

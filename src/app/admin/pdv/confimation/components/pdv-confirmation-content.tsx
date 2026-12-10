@@ -253,7 +253,7 @@ export function PdvConfirmationContent({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 flex-1">
       {/* Barra de navegação e cabeçalho */}
       <div className="flex items-center gap-4">
         <ButtonBack />

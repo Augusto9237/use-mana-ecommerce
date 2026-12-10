@@ -94,10 +94,11 @@ const PdvContent = ({
       }
 
       const firstVariant = product.variants[0];
-      if (!firstVariant) return;
+      const firstAvailableSize = firstVariant.sizeInStock.find(
+        (item) => item.stock > 0,
+      );
 
-      const firstSize = firstVariant.sizeInStock[0];
-      if (!firstSize) {
+      if (!firstAvailableSize) {
         toast.error("Produto sem estoque disponível.");
         return;
       }
@@ -105,7 +106,7 @@ const PdvContent = ({
       addToCartMutation.mutate(
         {
           productVariantId: firstVariant.id,
-          size: firstSize.size,
+          size: firstAvailableSize.size,
           quantity: 1,
           userId: selectedCustomer.id,
         },

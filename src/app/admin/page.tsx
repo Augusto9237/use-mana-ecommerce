@@ -374,6 +374,7 @@ export default async function AdminPage(props: {
                             src={product.imageUrl}
                             alt={product.variantName}
                             fill
+                            sizes="(max-width: 640px) 44vw, 2.5rem"
                             className="object-cover"
                           />
                         </div>

@@ -139,10 +139,10 @@ export function OrderDetailsDialog({
       <DialogTrigger asChild>
         <Button variant="ghost" className="justify-start gap-2">
           <Eye className="size-4 text-muted-foreground hover:text-foreground" />
-          <span >Ver Detalhes</span>
+          <span>Detalhes</span>
         </Button>
       </DialogTrigger>
-      <DialogContent style={{ maxWidth: '600px' }} className="h-[90vh] max-h-[90vh] flex flex-col p-0 pb-6 overflow-hidden">
+      <DialogContent style={{ maxWidth: '600px' }} className="h-[90vh] max-h-[90vh] flex flex-col p-0 overflow-hidden gap-0">
         <DialogHeader className="p-6 pb-4 border-b">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
@@ -327,19 +327,17 @@ export function OrderDetailsDialog({
             </section>
           )}
 
-        <ScrollArea className="flex-1 min-h-0 px-6">
+        <div className="scroll-fade-y flex-1 min-h-0 px-6 overflow-y-auto py-5 scrollbar-thin scrollbar-thumb-current scrollbar-track-muted">
           <div className="flex flex-col gap-6">
             {/* Top: Cliente e Endereço */}
             <div className="flex flex-col gap-6">
               {/* Informações do Cliente */}
               <div>
                 <h3 className="font-semibold tracking-wider text-muted-foreground mb-4 flex items-center gap-2">
-                  <User className="size-4" />
                   Informações do Cliente
                 </h3>
                 <div className="bg-muted/30 p-4 rounded-xl border border-muted/50 space-y-3">
                   <div className="flex items-start gap-3">
-                    <User className="size-4 text-muted-foreground mt-0.5" />
                     <div>
                       <p className="text-xs text-muted-foreground">Nome</p>
                       <p className="text-sm font-medium text-foreground">
@@ -348,7 +346,6 @@ export function OrderDetailsDialog({
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
-                    <Mail className="size-4 text-muted-foreground mt-0.5" />
                     <div>
                       <p className="text-xs text-muted-foreground">E-mail</p>
                       <p className="text-sm font-medium text-foreground break-all">
@@ -357,7 +354,6 @@ export function OrderDetailsDialog({
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
-                    <Phone className="size-4 text-muted-foreground mt-0.5" />
                     <div>
                       <p className="text-xs text-muted-foreground">Telefone</p>
                       <p className="text-sm font-medium text-foreground">
@@ -366,7 +362,6 @@ export function OrderDetailsDialog({
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
-                    <CreditCard className="size-4 text-muted-foreground mt-0.5" />
                     <div>
                       <p className="text-xs text-muted-foreground">CPF / CNPJ</p>
                       <p className="text-sm font-medium text-foreground">
@@ -380,7 +375,6 @@ export function OrderDetailsDialog({
               {/* Endereço de Entrega */}
               <div>
                 <h3 className="font-semibold tracking-wider text-muted-foreground mb-4 flex items-center gap-2">
-                  <MapPin className="size-4" />
                   {order.street ? "Endereço de Entrega" : "Retirada na loja"}
                 </h3>
                 <div className="bg-muted/30 p-4 rounded-xl border border-muted/50 space-y-2.5 text-sm">
@@ -417,7 +411,6 @@ export function OrderDetailsDialog({
             {/* Middle: Itens do Pedido */}
             <div>
               <h3 className="font-semibold tracking-wider text-muted-foreground mb-4 flex items-center gap-2">
-                <Package className="size-4" />
                 Itens do Pedido
               </h3>
               <div className="space-y-4">
@@ -478,7 +471,7 @@ export function OrderDetailsDialog({
               </div>
             </div>
           </div>
-        </ScrollArea>
+        </div>
       </DialogContent>
     </Dialog>
   );

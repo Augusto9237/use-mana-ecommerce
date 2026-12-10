@@ -87,7 +87,7 @@ export function OrderFilters() {
       </div>
 
       <div className="flex w-full md:w-auto gap-3 items-center">
-        <OrderPeriodFilter />
+        <OrderPeriodFilter className="max-sm:max-w-sm" />
 
         <Select value={status} onValueChange={handleStatusChange}>
           <SelectTrigger className="w-full md:w-[180px]">

@@ -46,6 +46,7 @@ import { cn } from "@/lib/utils";
 import { PdvPrintAlertDialog } from "./pdv-print-alert-dialog";
 import { PdvReceiptDialog } from "./pdv-receipt-dialog";
 import type { PdvReceiptData } from "./pdv-receipt";
+import { ButtonBack } from "@/components/ui/button-back";
 
 type ShippingAddress = typeof shippingAddressTable.$inferSelect;
 
@@ -254,10 +255,11 @@ export function PdvConfirmationContent({
   return (
     <div className="space-y-6">
       {/* Barra de navegação e cabeçalho */}
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="flex items-center gap-4">
+        <ButtonBack />
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            Finalização da Venda (PDV)
+            Finalização da Venda
           </h1>
           <p className="text-muted-foreground text-sm">
             Confirme os dados de entrega, resumo dos produtos e forma de
@@ -334,9 +336,7 @@ export function PdvConfirmationContent({
             <CardHeader className="flex flex-row items-center justify-between pb-3">
               <div>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  {deliveryType === "delivery"
-                    ? "Endereço de Entrega"
-                    : "Endereço de Cadastro / Faturamento"}
+                  Endereço de Entrega
                 </CardTitle>
                 <CardDescription>
                   {deliveryType === "delivery"
@@ -516,7 +516,11 @@ export function PdvConfirmationContent({
           <Card className="w-full">
             <CardHeader className="border-border border-b">
               <CardTitle>Resumo do Pedido</CardTitle>
-              Cliente: {customer.name} - {customer.email}
+              <div className="flex flex-col md:flex-row md:gap-2">
+                <CardDescription>Cliente: {customer.name}</CardDescription>
+                <CardDescription className="max-md:hidden">-</CardDescription>
+                <CardDescription>E-mail: {customer.email}</CardDescription>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Lista dos produtos */}

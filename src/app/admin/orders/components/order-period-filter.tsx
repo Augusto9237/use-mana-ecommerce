@@ -1,19 +1,29 @@
 "use client";
 
+import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
-export function OrderPeriodFilter() {
+interface OrderPeriodFilterProps
+  extends Omit<React.ComponentProps<"input">, "type" | "value" | "onChange"> {
+  className?: string;
+}
+
+export function OrderPeriodFilter({
+  className,
+  ...props
+}: OrderPeriodFilterProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const month = searchParams.get("month") || "";
 
-  const handleMonthChange = (month: string) => {
+  const handleMonthChange = (nextMonth: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (month) {
-      params.set("month", month);
+    if (nextMonth) {
+      params.set("month", nextMonth);
     } else {
       params.delete("month");
     }
@@ -27,7 +37,11 @@ export function OrderPeriodFilter() {
       type="month"
       value={month}
       onChange={(event) => handleMonthChange(event.target.value)}
-      className="w-full max-sm:max-w-[120px] bg-border md:w-[180px] dark:text-white dark:[&::-webkit-calendar-picker-indicator]:invert"
+      className={cn(
+        "w-full max-sm:max-w-10 bg-border md:w-[180px] dark:text-white dark:[&::-webkit-calendar-picker-indicator]:invert",
+        className
+      )}
+      {...props}
     />
   );
 }

@@ -10,6 +10,7 @@ import CarouselWithProgress from "@/components/common/carousel";
 import { RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
+import { FaWhatsapp } from "react-icons/fa";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +85,10 @@ const Home = async () => {
             </Link>
           </section>
 
+          <Link href="https://wa.me/5591993844034" target="_blank" className="shadow-md size-9 rounded-full bg-green-500 text-white  flex items-center justify-center fixed bottom-5 right-5 z-50 md:hidden">
+            <FaWhatsapp className="size-6" />
+          </Link>
+
           <Link href="https://www.instagram.com/usemana_3/" target="_blank" className="px-5 md:hidden">
             <Image src="/insta.png" alt="insta" sizes="100vw" width={0} height={0} className="h-40 w-full rounded-md object-cover object-center" />
           </Link>
@@ -92,7 +97,7 @@ const Home = async () => {
             <CategorySelector categories={categories} />
           </div>
 
-          <ProductList products={newlyCreatedProducts} title="Novos produtos"  link="/new-products"/>
+          <ProductList products={newlyCreatedProducts} title="Novos produtos" link="/new-products" />
           <Link href="https://www.google.com/maps/place/Loja+use+mana/@-1.7188619,-49.5317252,20z/data=!4m6!3m5!1s0x92a2c51014e3afdd:0xe766c9d8d994d7bc!8m2!3d-1.7188319!4d-49.5315802!16s%2Fg%2F11sn3g_fky?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D" target="_blank" className="px-5 md:hidden">
             <Image src="/local.png" alt="address" sizes="100vw" width={0} height={0} className="h-40 w-full rounded-md object-cover object-center" />
           </Link>

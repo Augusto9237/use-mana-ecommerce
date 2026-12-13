@@ -169,7 +169,29 @@ export const categoryTable = pgTable("category", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const collectionTable = pgTable("collection", {
+  id: uuid().primaryKey().defaultRandom(),
+  name: text().notNull(),
+  slug: text().notNull().unique(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const genderTable = pgTable("gender", {
+  id: uuid().primaryKey().defaultRandom(),
+  name: text().notNull(),
+  slug: text().notNull().unique(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const categoryRelations = relations(categoryTable, ({ many }) => ({
+  products: many(productTable),
+}));
+
+export const collectionRelations = relations(collectionTable, ({ many }) => ({
+  products: many(productTable),
+}));
+
+export const genderRelations = relations(genderTable, ({ many }) => ({
   products: many(productTable),
 }));
 
@@ -182,12 +204,24 @@ export const productTable = pgTable("product", {
   slug: text().notNull().unique(),
   description: text().notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  collectionId: uuid("collection_id")
+    .references(() => collectionTable.id, { onDelete: "set null" }),
+  genderId: uuid("gender_id")
+    .references(() => genderTable.id, { onDelete: "set null" }),
 });
 
 export const productRelations = relations(productTable, ({ one, many }) => ({
   category: one(categoryTable, {
     fields: [productTable.categoryId],
     references: [categoryTable.id],
+  }),
+  collection: one(collectionTable, {
+    fields: [productTable.collectionId],
+    references: [collectionTable.id],
+  }),
+  gender: one(genderTable, {
+    fields: [productTable.genderId],
+    references: [genderTable.id],
   }),
   variants: many(productVariantTable),
 }));

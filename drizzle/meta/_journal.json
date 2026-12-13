@@ -162,6 +162,13 @@
       "when": 1796825887379,
       "tag": "0022_late_payment_reconciliation_window",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796995305732,
+      "tag": "0023_wise_the_order",
+      "breakpoints": true
     }
   ]
 }

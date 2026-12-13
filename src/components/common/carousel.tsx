@@ -69,20 +69,23 @@ export default function CarouselWithProgress({
         }}
       >
         <CarouselContent className="gap-0">
-          {promotions.map((p) => (
-            <CarouselItem key={p.id}>
-              <a href={p.linkUrl}>
+          {Array.from({ length: 3 }).map((_, index) => {
+            return (
+    
+            <CarouselItem key={index}>
+              <a href="#">
                 <Image
                   alt="carousel-item"
                   className="size-full object-fill sm:max-h-[668px]"
-                  src={p.imageUrl}
+                  src="/insta.png"
                   width={1920}
                   height={1080}
                   unoptimized
                 />
               </a>
             </CarouselItem>
-          ))}
+            );
+          })}
         </CarouselContent>
       </Carousel>
       <Progress className="mx-auto mt-5 h-2 w-24" value={progress} />

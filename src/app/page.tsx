@@ -34,10 +34,9 @@ const Home = async () => {
     },
   });
   const categories = await db.query.categoryTable.findMany({});
-
   return (
     <>
-      <Header />
+      
       <div className="pt-24 pb-8 w-full flex flex-col justify-center">
         <CarouselWithProgress promotions={promotions} />
         <div className="max-w-screen-xl mx-auto flex flex-col w-full gap-5 lg:gap-8">

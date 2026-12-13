@@ -45,7 +45,6 @@ const IdentificationPage = async () => {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header />
       <div className="mx-auto h-full min-h-0 w-full max-w-screen-xl flex-1 px-5 pt-30 pb-8">
         <Addresses
           shippingAddresses={shippingAddresses}

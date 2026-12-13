@@ -46,7 +46,6 @@ export default async function Page() {
 
   return (
     <>
-      <Header />
       <div className="space-y-6 px-5 pt-28 max-w-screen-xl mx-auto">
         <h2 className="text-xl font-semibold">Mais Vendidos</h2>
         {products.length > 0 ? (

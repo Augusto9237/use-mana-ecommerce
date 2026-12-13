@@ -6,6 +6,8 @@ import { Geist, Geist_Mono, Noto_Sans, Montserrat, Unbounded } from "next/font/g
 import { Toaster } from "@/components/ui/sonner";
 import ReactQueryProvider from "@/providers/react-query";
 import { cn } from "@/lib/utils";
+import { db } from "@/db";
+import { Header } from "@/components/common/header";
 
 const montserratHeading = Montserrat({ subsets: ['latin'], variable: '--font-heading' });
 
@@ -26,17 +28,24 @@ export const metadata: Metadata = {
   description: "Moda fitness de alta qualidade para você alcançar seus objetivos com estilo e conforto.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+
+  const genreProducts = await db.query.genderTable.findMany({});
+  const collectionProducts = await db.query.collectionTable.findMany({});
+  
   return (
     <html lang="pt-br" className={cn("font-sans", notoSans.className)}>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased light:bg-secondary dark:bg-background dark`}
       >
-        <ReactQueryProvider>{children}</ReactQueryProvider>
+        <ReactQueryProvider>
+          <Header genreProducts={genreProducts} collectionProducts={collectionProducts} />
+          {children}
+        </ReactQueryProvider>
         <Toaster position="top-center" />
       </body>
     </html>

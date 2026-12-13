@@ -25,11 +25,10 @@ const whatsappUrl =
 export default function ReturnsPage() {
     return (
         <>
-            <Header />
             <main className="pt-32 pb-16">
                 <div className="mx-auto flex max-w-screen-xl w-full flex-col gap-8 px-5">
                     <header className="flex gap-4">
-                        <ButtonBack/>
+                        <ButtonBack />
                         <div className="space-y-3">
                             <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">
                                 Trocas e devoluções

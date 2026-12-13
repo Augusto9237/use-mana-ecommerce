@@ -8,7 +8,6 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 export default function CheckoutFailurePage() {
   return (
     <>
-      <Header />
       <Dialog open={true}>
         <DialogContent className="w-full max-w-md text-center">
            <div className="flex justify-center">

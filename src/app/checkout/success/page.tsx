@@ -1,6 +1,4 @@
 import Link from "next/link";
-
-import { Header } from "@/components/common/header";
 import { Button } from "@/components/ui/button";
 import { CircleCheck } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -8,8 +6,6 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 export default function CheckoutSuccessPage() {
   return (
     <>
-      <Header />
-
       <Dialog open={true}>
         <DialogContent className="w-full max-w-md text-center">
           <div className="flex justify-center">

@@ -36,7 +36,6 @@ const CheckoutSuccessContent = () => {
   if (isVerifying) {
     return (
       <>
-        <Header />
         <Dialog open={true} onOpenChange={() => { }}>
           <DialogContent className="text-center">
             <div className="flex justify-center">
@@ -54,7 +53,6 @@ const CheckoutSuccessContent = () => {
 
   return (
     <>
-      <Header />
       <Dialog open={true} >
         <DialogContent className="text-center">
           <Image
@@ -96,7 +94,6 @@ const CheckoutSuccessPage = () => {
   return (
     <Suspense fallback={
       <>
-        <Header />
         <Dialog open={true} onOpenChange={() => { }}>
           <DialogContent className="text-center">
             <div className="flex justify-center">

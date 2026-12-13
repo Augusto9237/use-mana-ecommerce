@@ -39,16 +39,28 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
+type genderTable = {
+  id: string;
+  name: string;
+  createdAt: Date;
+};
 
-export const Header = () => {
+type collectionTable = {
+  id: string;
+  name: string;
+  createdAt: Date;
+};
+
+interface HeaderProps {
+ genreProducts: genderTable[];
+ collectionProducts: collectionTable[];
+}
+
+
+export const Header = ({ genreProducts, collectionProducts }: HeaderProps) => {
   const { data: session } = authClient.useSession();
   return (
     <div className="fixed top-0 inset-x-0 w-full flex z-50 flex-col">
-      {/* <div className="w-full bg-background">
-        <div className="w-full max-w-screen-xl px-5 py-1 mx-auto flex justify-center items-center gap-4 text-muted-foreground">
-          <span className="text-sm max-sm:text-xs">Enviamos para todo o Brasil</span>
-        </div>
-      </div> */}
       <header className="p-5 backdrop-blur-md bg-card/70 w-full border-b border-border/50">
         <div className="flex items-center gap-3 justify-between mx-auto w-full max-w-screen-xl xl:px-5">
           <Link href="/" className="h-9 max-w-36 overflow-hidden flex">
@@ -151,15 +163,16 @@ export const Header = () => {
         </div>
       </header>
 
-      <div className="flex w-full relative backdrop-blur-md bg-card/70 mx-auto w-full shadow-md">
+      <div className="flex relative backdrop-blur-md bg-card/70 mx-auto w-full shadow-md">
         <div className="flex w-full gap-2  mx-auto w-full max-w-screen-xl px-5 py-1">
           <NavigationMenu>
             <NavigationMenuList className="gap-2">
               <NavigationMenuItem>
                 <NavigationMenuTrigger className="h-7">Coleções</NavigationMenuTrigger>
                 <NavigationMenuContent>
-                  <NavigationMenuLink>Lançamentos</NavigationMenuLink>
-                  <NavigationMenuLink>Verão</NavigationMenuLink>
+                  {collectionProducts.map((collection) => (
+                    <NavigationMenuLink key={collection.id}>{collection.name}</NavigationMenuLink>
+                  ))}
                 </NavigationMenuContent>
               </NavigationMenuItem>
             </NavigationMenuList>

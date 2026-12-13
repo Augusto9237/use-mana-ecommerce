@@ -15,6 +15,16 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "../ui/sheet";
+
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+} from "@/components/ui/navigation-menu"
+
 import { Cart } from "./cart";
 import { InputSearch } from "./input-search";
 import { AuthenticationModal } from "./authentication-modal";
@@ -29,25 +39,24 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
-import { FaInstagram, FaWhatsapp } from "react-icons/fa";
 
 export const Header = () => {
   const { data: session } = authClient.useSession();
   return (
-    <div className="fixed top-0 w-full z-50">
-      <div className="w-full bg-background">
+    <div className="fixed top-0 inset-x-0 w-full flex z-50 flex-col">
+      {/* <div className="w-full bg-background">
         <div className="w-full max-w-screen-xl px-5 py-1 mx-auto flex justify-center items-center gap-4 text-muted-foreground">
           <span className="text-sm max-sm:text-xs">Enviamos para todo o Brasil</span>
         </div>
-      </div>
-      <header className="p-5 backdrop-blur-md fixed bg-card/70 w-full shadow-md">
+      </div> */}
+      <header className="p-5 backdrop-blur-md bg-card/70 w-full border-b border-border/50">
         <div className="flex items-center gap-3 justify-between mx-auto w-full max-w-screen-xl xl:px-5">
-          <Link href="/" className="h-10 max-w-36 overflow-hidden flex">
+          <Link href="/" className="h-9 max-w-36 overflow-hidden flex">
             <Image
               src="/logo-lg.png"
               alt="Use Mana Logo"
-              width={120}
-              height={80}
+              width={112}
+              height={74}
               className="object-cover"
             />
           </Link>
@@ -58,7 +67,7 @@ export const Header = () => {
           </div>
 
 
-          <div className="flex items-center gap-3 md:gap-6">
+          <div className="flex items-center gap-3 md:gap-6 ">
             <DropdownMenu>
               <DropdownMenuTrigger asChild className="sm:hidden">
                 <Button size="icon" variant="outline">
@@ -141,7 +150,34 @@ export const Header = () => {
           </div>
         </div>
       </header>
-    </div>
 
+      <div className="flex w-full relative backdrop-blur-md bg-card/70 mx-auto w-full shadow-md">
+        <div className="flex w-full gap-2  mx-auto w-full max-w-screen-xl px-5 py-1">
+          <NavigationMenu>
+            <NavigationMenuList className="gap-2">
+              <NavigationMenuItem>
+                <NavigationMenuTrigger className="h-7">Coleções</NavigationMenuTrigger>
+                <NavigationMenuContent>
+                  <NavigationMenuLink>Lançamentos</NavigationMenuLink>
+                  <NavigationMenuLink>Verão</NavigationMenuLink>
+                </NavigationMenuContent>
+              </NavigationMenuItem>
+            </NavigationMenuList>
+          </NavigationMenu>
+          <NavigationMenu>
+            <NavigationMenuList className="gap-2">
+              <NavigationMenuItem>
+                <NavigationMenuTrigger className="h-7">Gênero</NavigationMenuTrigger>
+                <NavigationMenuContent>
+                  <NavigationMenuLink>Masculino</NavigationMenuLink>
+                  <NavigationMenuLink>Feminino</NavigationMenuLink>
+                  <NavigationMenuLink>Infantil</NavigationMenuLink>
+                </NavigationMenuContent>
+              </NavigationMenuItem>
+            </NavigationMenuList>
+          </NavigationMenu>
+        </div>
+      </div>
+    </div>
   );
 };

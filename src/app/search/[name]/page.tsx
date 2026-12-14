@@ -24,7 +24,6 @@ export default async function CategoryPage({ params }: CategoryPageProps){
 
   return (
     <>
-      <Header />
       <div className="space-y-6 px-5 pt-28 max-w-screen-xl mx-auto">
         <h2 className="text-xl font-semibold">{decodedName}</h2>
         <div className="grid grid-cols-2 md:flex md:flex-wrap gap-4">

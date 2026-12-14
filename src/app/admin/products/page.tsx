@@ -30,7 +30,6 @@ import { ProductActionsDropdown } from "./components/product-actions-dropdown";
 import { ProductImageDialog } from "./components/product-image-dialog";
 import { ProductFilters } from "./components/product-filters";
 
-type UserWithRole = { role?: string };
 
 export default async function AdminProductsPage(props: {
   searchParams: Promise<{ page?: string; search?: string; category?: string }>;
@@ -186,6 +185,8 @@ export default async function AdminProductsPage(props: {
                       </TableCell>
                       <TableCell className="text-right w-[30px] justify-end">
                         <ProductActionsDropdown
+                          genders={genders}
+                          collections={collections}
                           product={product}
                           categories={categories}
                         />

@@ -37,17 +37,37 @@ interface Product {
   name: string;
   description: string;
   categoryId: string;
+  collectionId: string | null;
+  genderId: string | null;
+  slug: string;
+}
+
+type Gender = {
+  id: string;
+  name: string;
+  createdAt: Date;
+  slug: string;
+}
+
+type Collection = {
+  id: string;
+  name: string;
+  createdAt: Date;
   slug: string;
 }
 
 interface ProductActionsDropdownProps {
   product: Product;
   categories: Category[];
+  collections: Collection[];
+  genders: Gender[];
 }
 
 export function ProductActionsDropdown({
   product,
   categories,
+  collections,
+  genders
 }: ProductActionsDropdownProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -92,6 +112,8 @@ export function ProductActionsDropdown({
             <CreateProductForm
               product={product}
               categories={categories}
+              collections={collections}
+              genders={genders}
               trigger={
                 <Button variant="ghost" className="w-full justify-start gap-2">
                   <Pencil />

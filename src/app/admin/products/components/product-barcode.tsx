@@ -1,6 +1,7 @@
 "use client";
 
 import bwipjs from "bwip-js/browser";
+import { Barcode } from "lucide-react";
 import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
@@ -13,9 +14,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { isValidUpca } from "@/helpers/barcode";
 
 import PrintBarcodeButton from "./print-barcode-button";
-import { Barcode } from "lucide-react";
 
 interface ProductBarcodeProps {
   barcode: string | null;
@@ -54,8 +55,14 @@ export default function ProductBarcode({
     );
   }
 
+  const bcid = isValidUpca(value)
+    ? "upca"
+    : isValidEan13(value)
+      ? "ean13"
+      : "code128";
+
   const svg = bwipjs.toSVG({
-    bcid: isValidEan13(value) ? "ean13" : "code128",
+    bcid,
     text: value,
     scale: 2,
     height: 12,

@@ -33,10 +33,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-
   const genreProducts = await db.query.genderTable.findMany({});
   const collectionProducts = await db.query.collectionTable.findMany({});
-  
+
   return (
     <html lang="pt-br" className={cn("font-sans", notoSans.className)}>
       <body

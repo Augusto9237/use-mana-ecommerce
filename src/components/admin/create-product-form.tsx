@@ -47,11 +47,20 @@ interface Product {
   name: string;
   description: string;
   categoryId: string;
+  genderId: string;
+  slug: string;
+}
+
+type Gender = {
+  id: string;
+  name: string;
+  createdAt: Date;
   slug: string;
 }
 
 interface CreateProductFormProps {
   categories: Array<{ id: string; name: string, imageUrl: string | null }>;
+  genders: Gender[];
   product?: Product;
   trigger?: React.ReactNode;
 }
@@ -60,6 +69,7 @@ export function CreateProductForm({
   categories,
   product,
   trigger,
+  genders
 }: CreateProductFormProps) {
   const isEditing = !!product;
   const [isLoading, setIsLoading] = useState(false);
@@ -71,6 +81,7 @@ export function CreateProductForm({
       name: product?.name ?? "",
       description: product?.description ?? "",
       categoryId: product?.categoryId ?? "",
+      genderId: product?.genderId ?? "",
       slug: product?.slug ?? "",
     },
   });
@@ -136,6 +147,31 @@ export function CreateProductForm({
                       {categories.map((category) => (
                         <SelectItem key={category.id} value={category.id}>
                           <Image src={category.imageUrl!} alt={category.name} width={20} height={20} className="rounded-full" /> {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="genderId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Genero</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl className="w-full">
+                      <SelectTrigger disabled={isLoading}>
+                        <SelectValue placeholder="Selecione o genero" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {genders.map((gender) => (
+                        <SelectItem key={gender.id} value={gender.id}>
+                          {gender.name}
                         </SelectItem>
                       ))}
                     </SelectContent>

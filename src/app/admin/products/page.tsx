@@ -84,6 +84,8 @@ export default async function AdminProductsPage(props: {
     orderBy: (products, { desc }) => [desc(products.createdAt)],
   });
 
+  const genders = await db.query.genderTable.findMany({})
+
   // Generate page numbers to show
   const getPageNumbers = () => {
     const pages: (number | string)[] = [];
@@ -137,7 +139,7 @@ export default async function AdminProductsPage(props: {
               Gerenciar todos os produtos do catálogo
             </p>
           </div>
-          <CreateProductForm categories={categories} />
+          <CreateProductForm categories={categories} genders={genders} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <ProductFilters categories={categories} />

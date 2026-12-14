@@ -3,6 +3,7 @@
 import { LogInIcon, LogOutIcon, MapPinHouse, MenuIcon, Package, Search, Settings } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { authClient } from "@/lib/auth-client";
 
@@ -52,13 +53,19 @@ type collectionTable = {
 };
 
 interface HeaderProps {
- genreProducts: genderTable[];
- collectionProducts: collectionTable[];
+  genreProducts: genderTable[];
+  collectionProducts: collectionTable[];
 }
 
 
 export const Header = ({ genreProducts, collectionProducts }: HeaderProps) => {
+  const pathname = usePathname();
   const { data: session } = authClient.useSession();
+
+  if (pathname.startsWith("/admin")) {
+    return null;
+  }
+
   return (
     <div className="fixed top-0 inset-x-0 w-full flex z-50 flex-col">
       <header className="p-5 backdrop-blur-md bg-card/70 w-full border-b border-border/50">
@@ -182,9 +189,9 @@ export const Header = ({ genreProducts, collectionProducts }: HeaderProps) => {
               <NavigationMenuItem>
                 <NavigationMenuTrigger className="h-7">Gênero</NavigationMenuTrigger>
                 <NavigationMenuContent>
-                  <NavigationMenuLink>Masculino</NavigationMenuLink>
-                  <NavigationMenuLink>Feminino</NavigationMenuLink>
-                  <NavigationMenuLink>Infantil</NavigationMenuLink>
+                  {genreProducts.map((genre) => (
+                    <NavigationMenuLink key={genre.id}>{genre.name}</NavigationMenuLink>
+                  ))}
                 </NavigationMenuContent>
               </NavigationMenuItem>
             </NavigationMenuList>

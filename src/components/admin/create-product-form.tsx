@@ -47,6 +47,7 @@ interface Product {
   name: string;
   description: string;
   categoryId: string;
+  collectionId: string;
   genderId: string;
   slug: string;
 }
@@ -58,9 +59,17 @@ type Gender = {
   slug: string;
 }
 
+type Collection = {
+  id: string;
+  name: string;
+  createdAt: Date;
+  slug: string;
+}
+
 interface CreateProductFormProps {
   categories: Array<{ id: string; name: string, imageUrl: string | null }>;
   genders: Gender[];
+  collections: Collection[];
   product?: Product;
   trigger?: React.ReactNode;
 }
@@ -69,7 +78,8 @@ export function CreateProductForm({
   categories,
   product,
   trigger,
-  genders
+  genders,
+  collections
 }: CreateProductFormProps) {
   const isEditing = !!product;
   const [isLoading, setIsLoading] = useState(false);
@@ -81,6 +91,7 @@ export function CreateProductForm({
       name: product?.name ?? "",
       description: product?.description ?? "",
       categoryId: product?.categoryId ?? "",
+      collectionId: product?.collectionId ?? "",
       genderId: product?.genderId ?? "",
       slug: product?.slug ?? "",
     },
@@ -147,6 +158,31 @@ export function CreateProductForm({
                       {categories.map((category) => (
                         <SelectItem key={category.id} value={category.id}>
                           <Image src={category.imageUrl!} alt={category.name} width={20} height={20} className="rounded-full" /> {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="collectionId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Categoria</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl className="w-full">
+                      <SelectTrigger disabled={isLoading}>
+                        <SelectValue placeholder="Selecione uma categoria" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {collections.map((collection) => (
+                        <SelectItem key={collection.id} value={collection.id}>
+                          {collection.name}
                         </SelectItem>
                       ))}
                     </SelectContent>

@@ -4,7 +4,8 @@ export const createProductSchema = z.object({
   name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
   description: z.string().min(10, "Descrição deve ter pelo menos 10 caracteres"),
   categoryId: z.string().uuid("ID de categoria inválido"),
-  genderId: z.string().uuid("ID de categoria inválido"),
+  collectionId: z.string().uuid("ID de coleção inválido"),
+  genderId: z.string().uuid("ID do genero inválido"),
   slug: z.string().min(3, "Slug deve ter pelo menos 3 caracteres"),
 });
 

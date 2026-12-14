@@ -172,11 +172,11 @@ export function CreateProductForm({
               name="collectionId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Categoria</FormLabel>
+                  <FormLabel>Coleção</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl className="w-full">
                       <SelectTrigger disabled={isLoading}>
-                        <SelectValue placeholder="Selecione uma categoria" />
+                        <SelectValue placeholder="Selecione uma coleção" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>

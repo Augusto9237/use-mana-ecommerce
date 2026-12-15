@@ -113,41 +113,41 @@ const PdvContent = ({
     });
   }, [variants, selectedCategory, searchQuery]);
 
-const handleAddVariant = useCallback(
-  (variant: VariantWithProduct, size: string) => {
-    if (!selectedCustomer) {
-      toast.error("Selecione um cliente antes de adicionar produtos.");
-      return;
-    }
+  const handleAddVariant = useCallback(
+    (variant: VariantWithProduct, size: string) => {
+      if (!selectedCustomer) {
+        toast.error("Selecione um cliente antes de adicionar produtos.");
+        return;
+      }
 
-    const availableSize = variant.sizeInStock.find(
-      (item) => item.size === size && item.stock > 0,
-    );
+      const availableSize = variant.sizeInStock.find(
+        (item) => item.size === size && item.stock > 0,
+      );
 
-    if (!availableSize) {
-      toast.error("Tamanho sem estoque disponível.");
-      return;
-    }
+      if (!availableSize) {
+        toast.error("Tamanho sem estoque disponível.");
+        return;
+      }
 
-    addToCartMutation.mutate(
-      {
-        productVariantId: variant.id,
-        size: availableSize.size,
-        quantity: 1,
-        userId: selectedCustomer.id,
-      },
-      {
-        onSuccess: () => {
-          toast.success(
-            `${variant.product.name} - ${variant.name} (${size}) adicionado à venda.`,
-          );
+      addToCartMutation.mutate(
+        {
+          productVariantId: variant.id,
+          size: availableSize.size,
+          quantity: 1,
+          userId: selectedCustomer.id,
         },
-        onError: (error) => toast.error(error.message),
-      },
-    );
-  },
-  [addToCartMutation, selectedCustomer],
-);
+        {
+          onSuccess: () => {
+            toast.success(
+              `${variant.product.name} - ${variant.name} (${size}) adicionado à venda.`,
+            );
+          },
+          onError: (error) => toast.error(error.message),
+        },
+      );
+    },
+    [addToCartMutation, selectedCustomer],
+  );
 
   return (
     <div className="flex h-full min-h-0 max-h-[90dvh] flex-col gap-4 overflow-hidden">
@@ -251,6 +251,7 @@ const handleAddVariant = useCallback(
                           item.productVariantId === variant.id,
                       ) ?? false
                     }
+                    enableEnterAction={filteredVariants.length === 1}
                     onAdd={handleAddVariant}
                     customerId={selectedCustomer?.id}
                   />

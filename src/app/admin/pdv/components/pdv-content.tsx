@@ -160,26 +160,6 @@ const PdvContent = ({
     [addToCartMutation, selectedCustomer],
   );
 
-  const handleBarcode = (raw: string) => {
-    const code = normalizeBarcode(raw);
-    const variant = variants.find(
-      (item) => item.barcode && normalizeBarcode(item.barcode) === code,
-    );
-
-    if (!variant?.barcode) return "not-found";
-
-    // Deixa na tela só o produto lido
-    setSelectedCategory(null);
-    setSearchQuery(variant.barcode);
-
-    // O código identifica a variante, não o tamanho
-    const available = variant.sizeInStock.filter((item) => item.stock > 0);
-    if (available.length !== 1) return "choose-size";
-
-    handleAddVariant(variant, available[0].size);
-    return "added";
-  };
-
   return (
     <div className="flex h-full min-h-0 max-h-[90dvh] flex-col gap-4 overflow-hidden">
       <header className="flex items-center justify-between gap-4">
@@ -222,29 +202,25 @@ const PdvContent = ({
                 onChange={(e) => {
                   const { value } = e.target;
                   const code = normalizeBarcode(value);
-                  // Só troca o texto quando há um zero sobrando
+
+                  // Código completo: o produto aparece mesmo com categoria filtrada
+                  if (variants.some((item) => item.barcode === code)) {
+                    setSelectedCategory(null);
+                  }
+
                   setSearchQuery(code === value.trim() ? value : code);
                 }}
                 onKeyDown={(e) => {
-                  if (e.key !== "Enter") return;
-
-                  e.currentTarget.select();
-
-                  // Impede que o card também abra o diálogo de tamanho
-                  if (handleBarcode(e.currentTarget.value) === "added") {
-                    e.stopPropagation();
-                  }
+                  // O card abre o diálogo de tamanho; a próxima leitura substitui o texto
+                  if (e.key === "Enter") e.currentTarget.select();
                 }}
                 className="w-full rounded-lg pl-8 text-sm"
               />
             </div>
 
             <BarcodeScannerDialog
-              onScan={(code) => {
-                if (handleBarcode(code) === "not-found") {
-                  toast.error(`Nenhum produto com o código ${code}.`);
-                }
-              }}
+              variants={variants}
+              onAdd={handleAddVariant}
             />
           </div>
 

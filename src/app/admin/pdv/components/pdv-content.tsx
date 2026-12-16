@@ -217,11 +217,12 @@ const PdvContent = ({
                 className="w-full rounded-lg pl-8 text-sm"
               />
             </div>
-
-            <BarcodeScannerDialog
-              variants={variants}
-              onAdd={handleAddVariant}
-            />
+            <div className="md:hidden">
+              <BarcodeScannerDialog
+                variants={variants}
+                onAdd={handleAddVariant}
+              />
+            </div>
           </div>
 
           {/* Filtros */}

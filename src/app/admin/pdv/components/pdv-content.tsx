@@ -9,6 +9,7 @@ import { addProductToPdvCart } from "@/actions/add-cart-product";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  cartItemTable,
   categoryTable,
   productTable,
   productVariantTable,
@@ -218,7 +219,12 @@ const PdvContent = ({
                 ref={searchRef}
                 placeholder="Buscar produto, variante ou código de barras..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  const { value } = e.target;
+                  const code = normalizeBarcode(value);
+                  // Só troca o texto quando há um zero sobrando
+                  setSearchQuery(code === value.trim() ? value : code);
+                }}
                 onKeyDown={(e) => {
                   if (e.key !== "Enter") return;
 
@@ -298,7 +304,7 @@ const PdvContent = ({
                     variant={variant}
                     isSelected={
                       cart?.items.some(
-                        (item) =>
+                        (item: typeof cartItemTable.$inferSelect) =>
                           item.productVariantId === variant.id,
                       ) ?? false
                     }

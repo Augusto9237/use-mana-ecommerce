@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dumbbell, Search, SlidersHorizontal, Sparkles } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { addProductToPdvCart } from "@/actions/add-cart-product";
@@ -13,16 +13,18 @@ import {
   productTable,
   productVariantTable,
 } from "@/db/schema";
+import { normalizeBarcode } from "@/helpers/barcode";
 import {
   getUsePdvCartQueryKey,
   usePdvCart,
 } from "@/hooks/queries/use-cart";
 
 import { usePdvCustomerSelection } from "../hooks/use-pdv-customer-selection";
+import BarcodeScannerDialog from "./barcode-scanner-dialog";
 import PdvCart from "./pdv-cart";
+import PdvCartMobile from "./pdv-cart-mobile";
 import PdvProductCard from "./pdv-product-card";
 import SearchCustomers, { type PdvCustomer } from "./search-customers";
-import PdvCartMobile from "./pdv-cart-mobile";
 
 type VariantWithProduct = typeof productVariantTable.$inferSelect & {
   product: typeof productTable.$inferSelect & {
@@ -47,6 +49,7 @@ const PdvContent = ({
     null,
   );
   const [searchQuery, setSearchQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const [selectedCustomer, setSelectedCustomer] = usePdvCustomerSelection(
     customers,
@@ -138,6 +141,13 @@ const PdvContent = ({
         },
         {
           onSuccess: () => {
+            // Deixa o campo pronto para a próxima leitura do leitor USB
+            // (só com mouse, para não abrir o teclado no celular)
+            if (window.matchMedia("(pointer: fine)").matches) {
+              searchRef.current?.focus();
+              searchRef.current?.select();
+            }
+
             toast.success(
               `${variant.product.name} - ${variant.name} (${size}) adicionado à venda.`,
             );
@@ -148,6 +158,26 @@ const PdvContent = ({
     },
     [addToCartMutation, selectedCustomer],
   );
+
+  const handleBarcode = (raw: string) => {
+    const code = normalizeBarcode(raw);
+    const variant = variants.find(
+      (item) => item.barcode && normalizeBarcode(item.barcode) === code,
+    );
+
+    if (!variant?.barcode) return "not-found";
+
+    // Deixa na tela só o produto lido
+    setSelectedCategory(null);
+    setSearchQuery(variant.barcode);
+
+    // O código identifica a variante, não o tamanho
+    const available = variant.sizeInStock.filter((item) => item.stock > 0);
+    if (available.length !== 1) return "choose-size";
+
+    handleAddVariant(variant, available[0].size);
+    return "added";
+  };
 
   return (
     <div className="flex h-full min-h-0 max-h-[90dvh] flex-col gap-4 overflow-hidden">
@@ -180,14 +210,35 @@ const PdvContent = ({
         {/* Grade de variantes */}
         <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-hidden">
           {/* Busca */}
-          <div className="relative w-full">
-            <Search className="text-muted-foreground absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2" />
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="text-muted-foreground absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2" />
 
-            <Input
-              placeholder="Buscar produto, variante ou código de barras..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-lg pl-8 text-sm"
+              <Input
+                ref={searchRef}
+                placeholder="Buscar produto, variante ou código de barras..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+
+                  e.currentTarget.select();
+
+                  // Impede que o card também abra o diálogo de tamanho
+                  if (handleBarcode(e.currentTarget.value) === "added") {
+                    e.stopPropagation();
+                  }
+                }}
+                className="w-full rounded-lg pl-8 text-sm"
+              />
+            </div>
+
+            <BarcodeScannerDialog
+              onScan={(code) => {
+                if (handleBarcode(code) === "not-found") {
+                  toast.error(`Nenhum produto com o código ${code}.`);
+                }
+              }}
             />
           </div>
 

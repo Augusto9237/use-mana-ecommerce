@@ -55,3 +55,12 @@ export function generateRandomBarcode(): string {
 
   return `${payload}${checkDigit}`;
 }
+
+/** Scanners may report a UPC-A as an EAN-13 with a leading zero. */
+export function normalizeBarcode(value: string): string {
+  const code = value.trim();
+
+  return /^0\d{12}$/.test(code) && isValidUpca(code.slice(1))
+    ? code.slice(1)
+    : code;
+}

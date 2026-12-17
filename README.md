@@ -2,7 +2,7 @@
   <img src="public/logo-lg.png" alt="Use Mana Logo" width="200" />
 </p>
 
-<h1 align="center">Use Mana</h1>
+<h1 align="center">Use Mana - E-commerce</h1>
 
 <p align="center">
   <strong>E-commerce completo de moda fitness com painel administrativo, pagamentos integrados e frete tabelado.</strong>

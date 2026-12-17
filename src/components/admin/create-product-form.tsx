@@ -1,19 +1,20 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Pencil,Plus } from "lucide-react";
+import Image from "next/image";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
+import { createProduct } from "@/actions/create-product";
 import {
-  Sheet,
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-
+  CreateProductSchema,
+  createProductSchema,
+} from "@/actions/create-product/schema";
+import { updateProduct } from "@/actions/update-product";
+import { CreateCollectionForm } from "@/app/admin/products/components/create-collection-form";
+import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
@@ -24,7 +25,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -32,15 +32,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { createProduct } from "@/actions/create-product";
 import {
-  CreateProductSchema,
-  createProductSchema,
-} from "@/actions/create-product/schema";
-import { updateProduct } from "@/actions/update-product";
-import { Plus, Pencil } from "lucide-react";
-import Image from "next/image";
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/textarea";
 
 interface Product {
   id: string;
@@ -173,20 +173,40 @@ export function CreateProductForm({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Coleção</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl className="w-full">
-                      <SelectTrigger disabled={isLoading}>
-                        <SelectValue placeholder="Selecione uma coleção" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {collections.map((collection) => (
-                        <SelectItem key={collection.id} value={collection.id}>
-                          {collection.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="flex items-center gap-2">
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
+                      <FormControl className="flex-1">
+                        <SelectTrigger disabled={isLoading}>
+                          <SelectValue placeholder="Selecione uma coleção" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {collections.map((collection) => (
+                          <SelectItem key={collection.id} value={collection.id}>
+                            {collection.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <CreateCollectionForm
+                      onSuccess={(created) => field.onChange(created.id)}
+                      trigger={
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          disabled={isLoading}
+                          aria-label="Criar nova coleção"
+                          title="Nova coleção"
+                        >
+                          <Plus />
+                        </Button>
+                      }
+                    />
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}

@@ -28,6 +28,7 @@ import { updateProductVariant } from "@/actions/update-product-variant";
 import { formatCentsToInteger, formatIntegerToCents } from "@/helpers/money";
 import { generateRandomBarcode } from "@/helpers/barcode";
 import { UploadFiles } from "./upload-files";
+import { generateSlug } from "@/lib/slug-generator";
 
 interface Variant {
   id: string;
@@ -97,9 +98,9 @@ export function CreateProductVariantForm({
       sizeInStock:
         v?.sizeInStock && v.sizeInStock.length > 0
           ? v.sizeInStock.map((s) => ({
-              size: s.size ?? "",
-              stock: Number(s.stock) || 0,
-            }))
+            size: s.size ?? "",
+            stock: Number(s.stock) || 0,
+          }))
           : [{ size: "", stock: 0 }],
       color: v?.color ?? "",
       costInCents: cost,
@@ -180,12 +181,12 @@ export function CreateProductVariantForm({
     <Sheet open={open} onOpenChange={setOpen}>
       {(!isControlled || trigger) && (
         <SheetTrigger asChild>
-            <Button className="max-sm:size-8">
-              <Plus />
-              <span className="max-sm:hidden">
-                Nova Variante
-              </span>
-            </Button>
+          <Button className="max-sm:size-8">
+            <Plus />
+            <span className="max-sm:hidden">
+              Nova Variante
+            </span>
+          </Button>
         </SheetTrigger>
       )}
       <SheetContent
@@ -215,9 +216,16 @@ export function CreateProductVariantForm({
                   <FormLabel>Nome da Variante</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Ex: Fone Preto"
+                      placeholder="Ex: Fone de Ouvido Bluetooth"
                       disabled={isLoading}
-                      {...field}
+                      onChange={(event) => {
+                        field.onChange(event);
+                        form.setValue("slug", generateSlug(event.target.value), {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        })
+                      }}
+                      value={field.value}
                     />
                   </FormControl>
                   <FormMessage />

@@ -29,6 +29,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { generateSlug } from "@/lib/slug-generator";
 
 interface CreateCollectionFormProps {
   trigger?: React.ReactNode;
@@ -46,6 +47,7 @@ export function CreateCollectionForm({
     resolver: zodResolver(createCollectionSchema),
     defaultValues: {
       name: "",
+      slug: "",
     },
   });
 
@@ -99,13 +101,36 @@ export function CreateCollectionForm({
                       placeholder="Ex: Verão 2026"
                       disabled={isLoading}
                       {...field}
+                      onChange={(event) => {
+                        field.onChange(event);
+                        form.setValue("slug", generateSlug(event.target.value), {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        });
+                      }}
                     />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-
+            <FormField
+              control={form.control}
+              name="slug"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Slug</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Ex: verao-2026"
+                      disabled
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <DialogFooter>
               <Button type="submit" disabled={isLoading}>
                 {isLoading ? "Criando..." : "Criar Coleção"}

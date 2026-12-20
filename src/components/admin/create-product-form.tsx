@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Pencil,Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -41,6 +41,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { generateSlug } from "@/lib/slug-generator";
 
 interface Product {
   id: string;
@@ -246,7 +247,14 @@ export function CreateProductForm({
                     <Input
                       placeholder="Ex: Fone de Ouvido Bluetooth"
                       disabled={isLoading}
-                      {...field}
+                      onChange={(event) => {
+                        field.onChange(event);
+                        form.setValue("slug", generateSlug(event.target.value), {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        })
+                      }}
+                      value={field.value}
                     />
                   </FormControl>
                   <FormMessage />

@@ -47,7 +47,7 @@ interface Product {
   id: string;
   name: string;
   description: string;
-  categoryId: string;
+  categoryId: string | null;
   collectionId: string | null;
   genderId: string | null;
   slug: string;

@@ -50,6 +50,8 @@ export const createProduct = async (data: CreateProductSchema) => {
       description: data.description,
       categoryId: data.categoryId,
       slug: data.slug,
+      genderId: data.genderId,
+      collectionId: data.collectionId,
     })
     .returning();
 

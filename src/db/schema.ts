@@ -198,7 +198,6 @@ export const genderRelations = relations(genderTable, ({ many }) => ({
 export const productTable = pgTable("product", {
   id: uuid().primaryKey().defaultRandom(),
   categoryId: uuid("category_id")
-    .notNull()
     .references(() => categoryTable.id, { onDelete: "set null" }),
   name: text().notNull(),
   slug: text().notNull().unique(),

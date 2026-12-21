@@ -1,5 +1,4 @@
-// GS1 Number System 4 is reserved for retailer-assigned in-store UPC-A codes.
-const UPCA_IN_STORE_PREFIX = "4";
+const INTERNAL_CODE_LENGTH = 5;
 
 function generateRandomDigits(length: number): string {
   const digits: string[] = [];
@@ -22,6 +21,16 @@ function generateRandomDigits(length: number): string {
   }
 
   return digits.join("");
+}
+
+/** Validates a 5-digit internal store code. */
+export function isValidInternalCode(value: string): boolean {
+  return /^\d{5}$/.test(value);
+}
+
+/** Generates a random 5-digit numeric code for internal Code 128 labels. */
+export function generateRandomBarcode(): string {
+  return generateRandomDigits(INTERNAL_CODE_LENGTH);
 }
 
 /** Calculates the GS1 Mod-10 check digit for an 11-digit UPC-A payload. */
@@ -48,15 +57,7 @@ export function isValidUpca(value: string): boolean {
   return calculateUpcaCheckDigit(value.slice(0, 11)) === Number(value[11]);
 }
 
-/** Generates a random 12-digit retail UPC-A barcode with a valid check digit. */
-export function generateRandomBarcode(): string {
-  const payload = `${UPCA_IN_STORE_PREFIX}${generateRandomDigits(10)}`;
-  const checkDigit = calculateUpcaCheckDigit(payload);
-
-  return `${payload}${checkDigit}`;
-}
-
-/** Scanners may report a UPC-A as an EAN-13 with a leading zero. */
+/** Normalizes scanned input (keeps 5-digit codes intact and strips leading zero from UPC-A). */
 export function normalizeBarcode(value: string): string {
   const code = value.trim();
 

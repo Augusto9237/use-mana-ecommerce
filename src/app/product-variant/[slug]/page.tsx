@@ -31,16 +31,20 @@ const ProductVariantPage = async ({ params }: ProductVariantPageProps) => {
   if (!productVariant) {
     return notFound();
   }
-  const likelyProducts = await db.query.productTable.findMany({
-    where: and(
-      eq(productTable.categoryId, productVariant.product.categoryId),
-      ne(productTable.id, productVariant.product.id),
-    ),
-    limit:10,
-    with: {
-      variants: true,
-    },
-  });
+
+  const likelyProducts = productVariant.product.categoryId
+    ? await db.query.productTable.findMany({
+      where: and(
+        eq(productTable.categoryId, productVariant.product.categoryId),
+        ne(productTable.id, productVariant.product.id),
+      ),
+      limit: 10,
+      with: {
+        variants: true,
+      },
+    })
+    : [];
+
   return (
     <>
       <div className="flex flex-col space-y-6 pt-28 mx-auto max-w-screen-xl">
@@ -77,7 +81,13 @@ const ProductVariantPage = async ({ params }: ProductVariantPageProps) => {
           </div>
         </div>
 
-        <ProductList title="Talvez você goste" products={likelyProducts} link={`/category/${productVariant.product.category.slug}`} />
+        {productVariant.product.category && (
+          <ProductList
+            title="Talvez você goste"
+            products={likelyProducts}
+            link={`/category/${productVariant.product.category.slug}`}
+          />
+        )}
       </div>
       <Footer />
     </>

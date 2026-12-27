@@ -260,23 +260,28 @@ export function CreateProductVariantForm({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Código de barras</FormLabel>
+
                   <FormControl>
                     <div className="flex items-center gap-2">
                       <Input
+                        type="text"
+                        placeholder="Digite ou gere um código"
                         disabled={isLoading}
-                        readOnly
                         autoComplete="off"
+                        spellCheck={false}
+                        maxLength={64}
                         {...field}
                         value={field.value ?? ""}
                       />
+
                       <Button
                         type="button"
                         variant="outline"
                         size="icon"
                         disabled={isLoading}
-                        onClick={() =>
-                          field.onChange(generateRandomBarcode())
-                        }
+                        onClick={() => {
+                          field.onChange(generateRandomBarcode());
+                        }}
                         aria-label="Gerar outro código de barras"
                         title="Gerar outro código de barras"
                       >
@@ -284,9 +289,11 @@ export function CreateProductVariantForm({
                       </Button>
                     </div>
                   </FormControl>
+
                   <FormDescription>
-                    Gerado automaticamente; não precisa preencher.
+                    Gere automaticamente ou edite o código manualmente.
                   </FormDescription>
+
                   <FormMessage />
                 </FormItem>
               )}

@@ -1,11 +1,17 @@
 import { z } from "zod";
 
+const optionalUuid = (message: string) =>
+  z.union([
+    z.string().uuid(message),
+    z.literal(""),
+  ]).optional();
+
 export const createProductSchema = z.object({
   name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
   description: z.string().min(10, "Descrição deve ter pelo menos 10 caracteres"),
   categoryId: z.string().uuid("ID de categoria inválido"),
-  collectionId: z.string().optional(),
-  genderId: z.string().optional(),
+  collectionId: optionalUuid("ID de coleção inválido"),
+  genderId: optionalUuid("ID de gênero inválido"),
   slug: z.string().min(3, "Slug deve ter pelo menos 3 caracteres"),
 });
 

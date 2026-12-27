@@ -45,17 +45,18 @@ export const updateProduct = async (data: UpdateProductSchema) => {
   if (slugConflict) {
     throw new Error("Já existe outro produto com este slug");
   }
-
-  const [updatedProduct] = await db
-    .update(productTable)
-    .set({
-      name: data.name,
-      description: data.description,
-      categoryId: data.categoryId,
-      slug: data.slug,
-    })
-    .where(eq(productTable.id, data.id))
-    .returning();
+const [updatedProduct] = await db
+  .update(productTable)
+  .set({
+    name: data.name,
+    description: data.description,
+    categoryId: data.categoryId,
+    collectionId: data.collectionId || null,
+    genderId: data.genderId || null,
+    slug: data.slug,
+  })
+  .where(eq(productTable.id, data.id))
+  .returning();
 
   return updatedProduct;
 };

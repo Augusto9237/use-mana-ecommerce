@@ -45,7 +45,7 @@ export function AlertSize({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Selecionar um tamanho</AlertDialogTitle>
+                    <AlertDialogTitle>{variant.product.name} - {variant.name}</AlertDialogTitle>
                     <AlertDialogDescription>
                         Selecione um tamanho desejado para assim adicionar ao carrinho
                     </AlertDialogDescription>

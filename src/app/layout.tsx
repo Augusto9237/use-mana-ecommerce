@@ -25,7 +25,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Use Mana",
-  description: "Moda fitness de alta qualidade para você alcançar seus objetivos com estilo e conforto.",
+  description: "Moda com estilo, sempre!",
 };
 
 export default async function RootLayout({

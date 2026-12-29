@@ -12,6 +12,7 @@ import {
 import AutoScroll from "embla-carousel-auto-scroll";
 import { Progress } from "@/components/ui/progress";
 import Image from "next/image";
+import Link from "next/link";
 
 interface promotions {
   id: string;
@@ -71,8 +72,8 @@ export default function CarouselWithProgress({
         <CarouselContent className="gap-0">
           {promotions.map((promotion) => (
     
-            <CarouselItem key={promotion.id}>
-              <a href={promotion.linkUrl} target="_blank" rel="noopener noreferrer">
+            <CarouselItem key={promotion.id} className="pl-0">
+              <Link href={promotion.linkUrl}>
                 <Image
                   alt={promotion.title}
                   className="size-full object-fill sm:max-h-[668px]"
@@ -81,7 +82,7 @@ export default function CarouselWithProgress({
                   height={1080}
                   unoptimized
                 />
-              </a>
+              </Link>
             </CarouselItem>
           ))}
 

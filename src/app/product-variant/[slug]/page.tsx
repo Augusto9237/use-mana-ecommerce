@@ -78,10 +78,11 @@ const ProductVariantPage = async ({ params }: ProductVariantPageProps) => {
                     </p>
                   </div>
                 )}
-              {productVariant.discountPriceInCents === null ||
+              {productVariant.discountPriceInCents === null && (
                   <h3 className="text-lg font-semibold">
                     {formatCentsToBRL(productVariant.priceInCents)}
                   </h3>
+                )
               }
             </div>
 

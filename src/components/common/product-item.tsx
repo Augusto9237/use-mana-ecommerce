@@ -28,8 +28,26 @@ const ProductItem = ({
     return null;
   }
 
+  const hasDiscount =
+    firstVariant.discountPriceInCents !== null &&
+    firstVariant.discountPriceInCents < firstVariant.priceInCents;
+
+  const discountPercentage = hasDiscount
+    ? Math.round(
+      ((firstVariant.priceInCents - firstVariant.discountPriceInCents!) /
+        firstVariant.priceInCents) *
+      100,
+    )
+    : 0;
+
   return (
-    <Card className={cn("w-50 max-sm:w-44 p-0 gap-3", className)}>
+    <Card className={cn("w-50 max-sm:w-44 p-0 gap-3 relative", className)}>
+      {/* Desconto */}
+      {hasDiscount && (
+        <span className="absolute top-2 right-2 z-10 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
+          -{discountPercentage}%
+        </span>
+      )}
       <Link
         href={`/product-variant/${firstVariant.slug}`}
       >

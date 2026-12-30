@@ -66,9 +66,24 @@ const ProductVariantPage = async ({ params }: ProductVariantPageProps) => {
               <h3 className="text-muted-foreground text-sm">
                 {productVariant.name}
               </h3>
-              <h3 className="text-lg font-semibold">
-                {formatCentsToBRL(productVariant.priceInCents)}
-              </h3>
+
+              {productVariant.discountPriceInCents !== null &&
+                productVariant.discountPriceInCents < productVariant.priceInCents && (
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-lg font-semibold">
+                      {formatCentsToBRL(productVariant.discountPriceInCents)}
+                    </h3>
+                    <p className="text-xs font-medium text-muted-foreground line-through">
+                      {formatCentsToBRL(productVariant.priceInCents)}
+                    </p>
+                  </div>
+                )}
+              {productVariant.discountPriceInCents === null ||
+                productVariant.discountPriceInCents >= productVariant.priceInCents && (
+                  <h3 className="text-lg font-semibold">
+                    {formatCentsToBRL(productVariant.priceInCents)}
+                  </h3>
+                )}
             </div>
 
             <ProductActions productVariantId={productVariant.id} sizes={productVariant.sizeInStock} />

@@ -179,7 +179,7 @@ export const Header = ({ genreProducts, collectionProducts }: HeaderProps) => {
                 <NavigationMenuTrigger className="h-7">Coleções</NavigationMenuTrigger>
                 <NavigationMenuContent>
                   {collectionProducts.map((collection) => (
-                    <NavigationMenuLink key={collection.id} href={`/collections/${collection.slug}`}>
+                    <NavigationMenuLink key={collection.id} href={`/collection/${collection.slug}`}>
                       {collection.name}
                     </NavigationMenuLink>
                   ))}

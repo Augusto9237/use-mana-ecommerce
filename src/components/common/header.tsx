@@ -49,6 +49,7 @@ type genderTable = {
 type collectionTable = {
   id: string;
   name: string;
+  slug: string;
   createdAt: Date;
 };
 
@@ -178,7 +179,9 @@ export const Header = ({ genreProducts, collectionProducts }: HeaderProps) => {
                 <NavigationMenuTrigger className="h-7">Coleções</NavigationMenuTrigger>
                 <NavigationMenuContent>
                   {collectionProducts.map((collection) => (
-                    <NavigationMenuLink key={collection.id}>{collection.name}</NavigationMenuLink>
+                    <NavigationMenuLink key={collection.id} href={`/collections/${collection.slug}`}>
+                      {collection.name}
+                    </NavigationMenuLink>
                   ))}
                 </NavigationMenuContent>
               </NavigationMenuItem>

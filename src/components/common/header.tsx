@@ -196,6 +196,9 @@ export const Header = ({ genreProducts, collectionProducts }: HeaderProps) => {
               </NavigationMenuItem>
             </NavigationMenuList>
           </NavigationMenu>
+          <Link href="/offers" className="flex items-center gap-2 font-semibold text-primary">
+            <span>Ofertas</span>
+          </Link>
         </div>
       </div>
     </div>
